@@ -5,37 +5,7 @@ import numpy as np
 from scipy.signal import find_peaks
 from detect_parts import tags, session, audio, cached, DEFAULT_MODELS
 
-def tab_positions(events,opens,limit):
-    """Minimize hand movement over a monophonic line. Not a camera observation."""
-    previous={}
-    pending=[]
-    def finish():
-        if not pending:return
-        pos=min(previous,key=previous.get)
-        for event,links in reversed(pending):
-            event["suggestedPosition"]={"string":pos[0],"fret":pos[1]}
-            pos=links[pos]
-        pending.clear()
-        previous.clear()
-    for e in events:
-        if pending and e["t"]-pending[-1][0]["t"]>1.3:finish()
-        options=[(i,e["midi"]-pitch) for i,pitch in enumerate(opens,1) if 0<=e["midi"]-pitch<=limit]
-        if not options:
-            finish()
-            e["rangeWarning"]=True
-            continue
-        costs={}
-        links={}
-        for s,f in options:
-            def travel(old):
-                delta=abs(f-old[1]) if f and old[1] else 1
-                return previous[old]+.6*abs(old[0]-s)+.2*delta+.85*max(0,delta-4)
-            prev=min(previous,key=travel) if previous else None
-            costs[s,f]=(.12*max(0,f-9)+.04*abs(f-5))+(travel(prev) if prev else 0)
-            links[s,f]=prev
-        pending.append((e,links))
-        previous=costs
-    finish()
+from fretted import positions, profile, tab_positions
 
 def read(p):return json.loads(Path(p).read_text("utf-8-sig"))
 def save(p,x):p.write_text(json.dumps(x,ensure_ascii=False,indent=2,allow_nan=False),encoding="utf8")
@@ -58,7 +28,7 @@ def filter_quiet(events,x,db):
         if np.max(env[start:stop],initial=0)>=floor:keep.append(e)
     return keep
 
-def pitched(sound,model,label,quiet_db=45,report=None):
+def pitched(sound,model,label,quiet_db=45,report=None,polyphonic=False):
     x=audio(sound,22050)
     net=session(model)
     sig=np.pad(x,(22*256,43844))
@@ -74,7 +44,7 @@ def pitched(sound,model,label,quiet_db=45,report=None):
         lo,hi=(27,68) if label in ("bass","doublebass") else (36,92)
         notes[:,:lo-21]=0
         notes[:,hi-20:]=0
-        notes[notes<notes.max(axis=1,keepdims=True)]=0
+        if not polyphonic:notes[notes<notes.max(axis=1,keepdims=True)]=0
     out=[]
     for k,row in enumerate(notes.T):
         mask=row>.32
@@ -146,7 +116,11 @@ def main():
     p.add_argument("--active",action="append",default=[],metavar="ID=START:END",
                    help="Keep draft onsets inside a confirmed interval in source seconds. Repeatable.")
     p.add_argument("--score",action="append",default=[],help="key=existing performance JSON")
-    p.add_argument("--strings",action="append",default=[],help="key=open MIDI pitches from string 1, comma separated, monophonic only")
+    p.add_argument("--strings",action="append",default=[],help="key=effective open MIDI pitches from string 1, comma separated")
+    p.add_argument("--positions",action="append",default=[],metavar="ID=FILE",
+                   help="Time-coded hand regions for a generated --strings part")
+    p.add_argument("--polyphonic",action="append",default=[],metavar="ID",
+                   help="Retain overlapping pitch candidates for a normally single-voice part")
     p.add_argument("--quiet-db",type=float,default=45,
                    help="Filter pitched onsets this many dB below each stem's reference RMS (0 disables)")
     p.add_argument("--frets",type=int,default=20)
@@ -155,7 +129,7 @@ def main():
     p.add_argument("--solo",action="store_true",help="Use the recording directly for a single isolated part")
     a=p.parse_args()
     if not 0<=a.quiet_db<=160:p.error("--quiet-db must be in [0,160]")
-    if a.frets<0:p.error("--frets must be nonnegative")
+    if not 0<=a.frets<=127:p.error("--frets must be in [0,127]")
     def mapping(args):
         items={}
         for opt in args:
@@ -168,6 +142,9 @@ def main():
     stems=mapping(a.stem)
     scores=mapping(a.score)
     tuning=mapping(a.strings)
+    regions=mapping(a.positions)
+    if set(regions)-set(tuning):p.error("--positions requires matching --strings")
+    if set(scores)&set(tuning):p.error("For imported scores use review.py --positions")
     manual=set(parts)
     detect=a.auto or not parts
     r=tags(a.media,a.models) if detect else None
@@ -184,6 +161,19 @@ def main():
             parts[name]=name
             occupied.add(family(name))
     if (set(stems)|set(scores)|set(tuning))-set(parts):p.error("Unknown part key. Specify it with --part.")
+    for k in a.polyphonic:
+        if k not in parts or k in scores or parts[k].split(":")[0] not in ("bass","voice","vocals","doublebass") or parts[k].endswith(":percussion"):
+            p.error("--polyphonic expects a generated bass, doublebass or voice ID")
+    windows={}
+    for k,value in tuning.items():
+        if parts[k].endswith(":percussion") or parts[k] in ("drums","percussion","bongo","drummachine"):
+            p.error("--strings requires pitched notes")
+        try:
+            opens=[int(s) for s in value.split(",")]
+            if not all(0<=n<=127 for n in opens):raise ValueError("Open MIDI pitches must be in [0,127]")
+            tuning[k]=opens
+            if k in regions:windows[k]=positions(regions[k],opens,a.frets,dur)
+        except (OSError,ValueError) as exc:p.error(str(exc))
     intervals={}
     for arg in a.active:
         key,_,value=arg.partition("=")
@@ -244,6 +234,14 @@ def main():
         if k in scores:
             s=read(scores[k])
             if abs(s["duration"]-dur)>.08:raise ValueError("Score length mismatch: "+k)
+            # Preserve the physical profile when reusing a generated timed score.
+            # Never reuse old media paths, flags or the original part identity.
+            original=s.get("part") or {}
+            if s.get("schema")=="performance-part/1" and "openMidiFromString1" in original:
+                opens,limit=profile(original,s)
+                info.update(openMidiFromString1=opens,maxFret=limit)
+                if "positionWindows" in original:
+                    info["positionWindows"]=positions({"windows":original["positionWindows"]},opens,limit,dur)
             save(directory/"score.json",s)
             info.update(status="imported",events=len(s["events"]),score=k+"/score.json")
         elif sound:
@@ -254,7 +252,8 @@ def main():
             else:
                 url="https://raw.githubusercontent.com/spotify/basic-pitch/main/basic_pitch/saved_models/icassp_2022/nmp.onnx"
                 model=cached(a.models,url,"2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec")
-                events=pitched(sound,model,label,a.quiet_db,info)
+                if k in a.polyphonic:info["preservePolyphony"]=True
+                events=pitched(sound,model,label,a.quiet_db,info,polyphonic=k in a.polyphonic)
                 method="basic_pitch_candidates"
             events=[e for e in events if e["t"]<dur-.0001]
             if k in intervals:
@@ -271,12 +270,10 @@ def main():
                 e["id"]=f"{k}-{i:05}"
                 e["d"]=min(e["d"],round(dur-e["t"],4))
             if k in tuning:
-                if kind=="percussion" or any(n["t"]+.0003<e["t"]+e["d"] for e,n in zip(events,events[1:])):
-                    raise ValueError("String suggestions need a monophonic pitched line")
-                opens=[int(s) for s in tuning[k].split(",")]
-                if not all(0<=n<=127 for n in opens):p.error("Invalid open string pitch")
+                opens=tuning[k]
                 info.update(openMidiFromString1=opens,maxFret=a.frets)
-                tab_positions(events,opens,a.frets)
+                if k in windows:info["positionWindows"]=windows[k]
+                tab_positions(events,opens,a.frets,windows.get(k,()))
             info.update(status="draft" if events else "no_events",method=method,events=len(events),score=k+"/score.json")
             if events:
                 midi(directory/"preview.mid",events,kind,label,dur)

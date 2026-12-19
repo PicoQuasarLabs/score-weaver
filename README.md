@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>Multi-part scores</strong> · Codex Skill · v1.3.0<br>
+  <strong>Multi-part scores</strong> · Codex Skill · v1.4.0<br>
   Turn a recording or video into time-aligned parts, a multi-track MIDI file and a practice player.
 </p>
 
@@ -30,7 +30,7 @@ Choose an instrument or let Codex identify several parts. Listen to individual n
   <em>Two original bars at 96 BPM in a custom ScoreWeaver player. The fretboard previews the next fingering as the TAB scrolls.</em>
 </p>
 
-**New in v1.3.0** · [Note review](#review-notes-by-ear) · Recording alignment · Quiet passage filtering · MIDI with tempo changes · [Release notes](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.3.0)
+**New in v1.4.0** · [Compare hand positions and chord shapes](#review-notes-by-ear) · [Revision checks](score-weaver/references/review.md#prove-what-changed) · [Release notes](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.4.0)
 
 ## Install with Codex
 
@@ -40,10 +40,10 @@ Send this line to Codex in a session with network and local terminal access. Cod
 Install and set up https://github.com/PicoQuasarLabs/score-weaver
 ```
 
-Already installed? Ask Codex to upgrade. The installer backs up recognized copies and reuses a compatible runtime.
+Already installed? Ask Codex to upgrade. Recognized upgrades retain a backup and reuse a compatible runtime.
 
 ```text
-Upgrade https://github.com/PicoQuasarLabs/score-weaver to v1.3.0 and verify the installation and models.
+Upgrade https://github.com/PicoQuasarLabs/score-weaver to v1.4.0 and verify the installation and models.
 ```
 
 <details>
@@ -84,11 +84,17 @@ $score-weaver Keep the lead guitar and detect the other instruments. List any pa
 ## Review notes by ear
 
 ```text
+$score-weaver Review the live TAB against the video and isolated part. Check repeated endings for moved chord shapes and separate same-pitch fingering edits from pitch changes.
+```
+
+The [review workflow](score-weaver/references/review.md) checks overlapping notes against the actual tuning. A visible hand region can narrow possible string positions. A second pass compares simultaneous peaks with earlier voicings, including passages labeled as harmonics. Compare the two fingerings string by string, audition a candidate and listen to the previous attack. Keep uncertain notes flagged. Only a reviewed edit changes the score.
+
+```text
 $score-weaver Check single notes against the bass stem. Put pitch disagreements first in a listening queue. Export the ensemble MIDI using any supplied performance beats.
 ```
 
 1. **Check the timeline.** For two recordings of the same performance, ScoreWeaver can compare waveform samples, estimate an offset and flag possible edits or drift. Verify both ends before using an alternate stem.
-2. **Listen in context.** Choose an event, slow down the loop and compare synthesized tones for the written and estimated pitches. Optionally switch between the mix and a synchronized stem. Overtones, ringing strings and bleed can confuse pitch detection. Chords and drums skip this single-note check.
+2. **Listen in context.** Choose an event, slow down the loop and compare synthesized tones for the written and estimated pitches. Optionally switch between the mix and a synchronized stem. Overtones, ringing strings and bleed can confuse pitch detection. Polyphonic passages have a separate spectral check. Percussion retains its onset cues.
 3. **Save your decisions.** Mark a note as Keep, Recheck or Unsure. Export your notes before clearing browser data. The source score stays intact.
 
 Limit a part to confirmed playing intervals when you know where it rests. Relax or disable quiet filtering if soft notes disappear. A complete beat map drives the MIDI tempo changes. With incomplete timing data, the export preserves onset times in seconds. See [commands and options](score-weaver/references/commands.md#verify-and-preview).
@@ -145,11 +151,12 @@ Use the Python interpreter reported by the installer and run these checks at the
 ```sh
 python -B tests/setup_test.py
 python -B tests/performance_test.py
+python -B tests/review_test.py score-weaver
 python -B tests/regress.py score-weaver
 python -B tests/smoke.py score-weaver
 ```
 
-[Clean installation tests](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml) run on Windows x64 and Apple Silicon Macs. The suite includes 12 installation checks, 15 audio and review tests and 27 regression checks. The end-to-end example covers local and URL input, CPU separation, MIDI, the player and the listening queue. Real performances still need a listening pass.
+[Clean installation tests](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml) run on Windows x64 and Apple Silicon Macs. The suite includes 12 installation checks, 15 audio and review tests, 37 synthetic position and voicing tests and 27 regression checks. The end-to-end example covers local and URL input, CPU separation, MIDI, the player and the listening queue. Real performances still need a listening pass.
 
 ## License and privacy
 
@@ -161,7 +168,7 @@ Only process material you have permission to use. URL access depends on the site
 
 Automatic detection uses Discogs-EffNet and MTG Jamendo Instrument from MTG. The [MTG model terms](https://essentia.upf.edu/models.html) specify [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Contact the rights holders about commercial use. The code license does not cover the weights.
 
-This project does not bundle performances, model weights or third-party runtimes. Review the separate terms for [Essentia models](https://essentia.upf.edu/models.html), [Basic Pitch](https://github.com/spotify/basic-pitch), [Demucs](https://github.com/facebookresearch/demucs) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+This project does not bundle performances, model weights or third-party runtimes. Keep frame samples and listening notes private. Review the separate terms for [Essentia models](https://essentia.upf.edu/models.html), [Basic Pitch](https://github.com/spotify/basic-pitch), [Demucs](https://github.com/facebookresearch/demucs) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 
 ---
 

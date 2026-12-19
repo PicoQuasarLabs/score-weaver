@@ -4,6 +4,7 @@ from collections import Counter
 import hashlib
 import json
 import math
+import re
 import wave
 from pathlib import Path
 from urllib.parse import quote
@@ -13,7 +14,8 @@ from scipy import signal
 from scipy.fft import rfft,irfft
 
 from detect_parts import audio
-from render_midi import open_pitch
+from fretted import allowed, annotate, open_pitch, positions, profile
+from harmony import attacks, compare, link_endings
 from verify import check,load,read,verify
 
 RATE=16000
@@ -50,7 +52,7 @@ def probes(x,times,low):
 
 def observe(data,stem,offset):
     check(math.isfinite(offset),"Invalid stem offset")
-    x=audio(stem,RATE)
+    x=stem if isinstance(stem,np.ndarray) else audio(stem,RATE)
     check(len(x)>=RATE//5 and np.isfinite(x).all(),"Invalid or short stem")
     deep=any(p<39 for row in data for p in row["p"])
     low=29 if deep else 69
@@ -103,7 +105,9 @@ def synth_bank(rows,path):
     """One second per unique reference sound, including a silent seek margin."""
     slots={}
     for row in rows:
-        for name,pitches in (("writtenSlot",row["p"]),("measuredSlot",[row["observed"]] if "observed" in row else [])):
+        for name,pitches in (("writtenSlot",row.get("group",row["p"])),
+                              ("measuredSlot",[row["observed"]] if "observed" in row else []),
+                              ("candidateSlot",row.get("voicing",{}).get("pitches",[]))):
             if pitches:
                 key=tuple(sorted(pitches))
                 row[name]=slots.setdefault(key,len(slots))
@@ -123,7 +127,8 @@ def synth_bank(rows,path):
             w.writeframesraw(np.rint(y*gain/len(notes)).astype("<i2").tobytes())
     return path.name
 
-def build(root,part_id,stem=None,offset=0.,reference=None,focus=None,lang="en",title=None,tone_bank=False):
+def build(root,part_id,stem=None,offset=0.,reference=None,focus=None,lang="en",title=None,tone_bank=False,
+          regions=None,mix=None,mix_offset=0.,label=None,output=None):
     root=Path(root).resolve()
     verify(root)
     z=read(root,"ensemble.json")
@@ -132,40 +137,89 @@ def build(root,part_id,stem=None,offset=0.,reference=None,focus=None,lang="en",t
     score=read(root,part["score"])
     events=inventory(part,score)
     check(stem is not None or not offset,"--stem-offset requires --stem")
+    check(mix is not None or not mix_offset,"--mix-offset requires --mix")
+    check(mix is None or stem is not None,"--mix needs a separate --stem")
+    check(math.isfinite(offset) and math.isfinite(mix_offset),"Invalid audio offset")
+    if mix is not None:
+        check(Path(mix).resolve()!=Path(stem).resolve(),"Use distinct audio sources for the mix and stem")
+    opens,limit=profile(part,score)
+    windows=(positions(regions,opens,limit,z["duration"]) if regions is not None else part.get("positionWindows",[]))
+    annotate(events,score["events"],opens,limit,windows)
+    pitched=part.get("kind")!="percussion"
+    groups=list(attacks(events)) if pitched else []
+    target=Path(output).resolve() if output is not None else root
     media=[]
     for key in (reference,focus):
         if key is None:media.append(None);continue
-        path=load(root,key)
+        path=load(target,key)
         check(path.suffix.lower() in {".mp3",".m4a",".flac",".wav",".mp4",".ogg",".webm"},"Choose playable media")
-        media.append(quote(path.relative_to(root).as_posix()))
+        media.append(quote(path.relative_to(target).as_posix()))
     check(not focus or reference,"--focus requires --reference")
-    name=part["id"]+"-review"
-    dest,jpath=root/(name+".html"),root/(name+".json")
+    check(label is None or re.fullmatch("[a-zA-Z0-9_-]{1,48}",label),"Use a simple --label")
+    name=part["id"]+"-review"+("-"+label if label else "")
+    dest,jpath=target/(name+".html"),target/(name+".json")
     check(not dest.exists() and not jpath.exists(),"Choose a fresh review destination")
     signature=hashlib.sha256(load(root,part["score"]).read_bytes()).hexdigest()
-    waveform=observe(events,Path(stem),offset) if stem is not None else []
-    bank=synth_bank(events,root/(name+"-tones.wav")) if tone_bank else None
+    analysis={}
+    waveform=[]
+    if stem is not None:
+        x=audio(Path(stem),RATE)
+        waveform=observe(events,x,offset)
+        if pitched:
+            secondary=audio(Path(mix),RATE) if mix is not None else None
+            if secondary is not None:
+                check(len(secondary)>=RATE//5 and np.isfinite(secondary).all(),"Invalid or short mix")
+            analysis=compare(groups,x,offset,secondary,mix_offset,limit)
+            link_endings(groups)
+            for row in events:
+                v=row.get("voicing",{})
+                if "tab" in v and "window" in row:
+                    if any(not allowed(windows[row["window"]],s,f) for s,f in v["tab"]):
+                        v.pop("tab")
+                        v.pop("fromTab")
+                        row.setdefault("checks",[]).append("shape_outside_window")
+    hand_samples=sum(1 for row in events if row.get("samplePosition"))
+    checks=Counter(code for row in events for code in row.get("checks",()))
+    target.mkdir(exist_ok=True,parents=True)
+    bank=synth_bank(events,target/(name+"-tones.wav")) if tone_bank else None
     counts=Counter(row["status"] for row in events)
+    priority=sum(bool(row.get("checks") or row["status"]=="conflict") for row in events)
     data=dict(schema="listening-review/1",scoreSha256=signature,part=part_id,events=events,
-              duration=z["duration"],stemOffset=offset if stem is not None else None,counts=counts)
+              duration=z["duration"],stemOffset=offset if stem is not None else None,counts=counts,
+              mixOffset=mix_offset if mix is not None else None,positionWindows=windows,checks=checks,
+              handSamples=hand_samples,polyphony=analysis,priority=priority)
     template=(Path(__file__).resolve().parents[1]/"assets"/"review.html").read_text("utf8")
-    payload=dict(data,bank=quote(bank) if bank else None,lang=lang,title=title or z.get("title") or part["instrument"],media=media,
+    label_text=part["instrument"]
+    if lang=="zh":
+        label_text={"fretted":"有品弦乐器","guitar":"吉他","electricguitar":"电吉他","acousticguitar":"原声吉他",
+                    "classicalguitar":"古典吉他","bass":"贝斯","piano":"钢琴","violin":"小提琴","flute":"长笛",
+                    "drums":"鼓","percussion":"打击乐","voice":"人声","vocals":"人声"}.get(label_text,label_text)
+    payload=dict(data,bank=quote(bank) if bank else None,lang=lang,title=title or z.get("title") or label_text,media=media,
                  wave=waveform,waveRate=STEP)
     raw=json.dumps(payload,separators=(",",":"),ensure_ascii=True,allow_nan=False).replace("<",r"\u003c")
     with jpath.open("x",encoding="utf8") as f:json.dump(data,f,ensure_ascii=False,separators=(",",":"),allow_nan=False)
     with dest.open("x",encoding="utf8") as f:f.write(template.replace("__REVIEW__",raw))
-    return dict(html=dest.name,data=jpath.name,events=len(events),counts=counts)
+    examples=[[row["id"],row["t"],row["voicing"]["shift"]] for row in events
+              if row.get("voicing",{}).get("shift") and row.get("tech") not in ("mute","x")]
+    return dict(html=dest.name,data=jpath.name,events=len(events),counts=counts,checks=checks,
+                handSamples=hand_samples,polyphony=analysis,priority=priority,shiftExamples=examples[:6])
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("bundle",type=Path)
     p.add_argument("--part",required=True)
-    p.add_argument("--stem",type=Path,help="Local isolated stem for optional dominant pitch checks")
+    p.add_argument("--stem",type=Path,help="Local isolated stem for optional pitch and multi-voice checks")
     p.add_argument("--stem-offset",type=float,default=0.,help="Stem seconds minus score seconds")
-    p.add_argument("--reference",help="Existing media inside the bundle, relative to the bundle root")
-    p.add_argument("--focus",help="Second aligned listening mix, also inside the bundle")
+    p.add_argument("--mix",type=Path,help="Optional source mix to corroborate stem candidates")
+    p.add_argument("--mix-offset",type=float,default=0.,help="Mix seconds minus score seconds")
+    p.add_argument("--positions",type=Path,help="Observed hand regions in source seconds")
+    p.add_argument("--label",help="Suffix for a fresh queue without overwriting previous reviews")
+    p.add_argument("--output",type=Path,help="Keep review files in a separate directory. Defaults to bundle")
+    p.add_argument("--reference",help="Existing media relative to the review output directory")
+    p.add_argument("--focus",help="Second listening mix, also inside the review output directory")
     p.add_argument("--lang",choices=("en","zh"),default="en")
     p.add_argument("--title")
     p.add_argument("--tone-bank",action="store_true",help="Write additional local WAV for restricted browser audio playback")
     a=p.parse_args()
-    print(json.dumps(build(a.bundle,a.part,a.stem,a.stem_offset,a.reference,a.focus,a.lang,a.title,a.tone_bank)))
+    print(json.dumps(build(a.bundle,a.part,a.stem,a.stem_offset,a.reference,a.focus,a.lang,a.title,a.tone_bank,
+                           a.positions,a.mix,a.mix_offset,a.label,a.output)))

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>多声部扒谱</strong> · Codex Skill · v1.3.0<br>
+  <strong>多声部扒谱</strong> · Codex Skill · v1.4.0<br>
   从演奏录音或视频生成分谱、合奏 MIDI 和同步跟练页。
 </p>
 
@@ -30,7 +30,7 @@
   <em>这段原创乐句共两小节，速度为 96 BPM。定制的 ScoreWeaver 播放器会随六线谱滚动，在指板上预告下一音。</em>
 </p>
 
-**v1.3.0 新增**　[逐音复听](#逐音复听) · 多版本校时 · 弱信号过滤 · 随拍点变速的合奏 MIDI　[版本说明](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.3.0)
+**v1.4.0 新增**　[逐弦对照把位和和弦](#逐音复听) · [修订前后校验](score-weaver/references/review.md#prove-what-changed) · [版本说明](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.4.0)
 
 ## 把仓库链接发给 Codex
 
@@ -40,10 +40,10 @@
 请安装并配置 https://github.com/PicoQuasarLabs/score-weaver
 ```
 
-已经安装过的用户可以直接要求升级。安装器会先备份可识别的旧版，并复用兼容的本地环境。
+已经安装过的用户可以直接要求升级。升级会备份可识别的旧版，复用兼容的本地环境。
 
 ```text
-请把 https://github.com/PicoQuasarLabs/score-weaver 升级到 v1.3.0，检查安装和模型是否就绪。
+请把 https://github.com/PicoQuasarLabs/score-weaver 升级到 v1.4.0，核对安装版本和模型状态。
 ```
 
 <details>
@@ -84,11 +84,17 @@ $score-weaver 保留主音吉他，再自动补充其他乐器。把无法区分
 ## 逐音复听
 
 ```text
+$score-weaver 对照现场视频和分轨复核 TAB。逐次检查重复乐句的结尾有没有整组移位，分别列出等音换位和实际改音的地方。
+```
+
+[复核流程](score-weaver/references/review.md)会根据实际调弦一起安排同时发声和延长的音。画面看得清时，可以用左手活动区域缩小弦位范围。工具还会把同一时间出现的频峰与前面的和弦比较，包括原谱标为泛音的片段。复听页支持逐弦对照、试听候选和回听前一次起音。证据不足的位置保留待核，确认后再改谱。
+
+```text
 $score-weaver 对照贝斯分轨核对单音，优先列出音高存疑的地方。生成中文复听页和合奏 MIDI，保留已有的现场拍点。
 ```
 
 1. **确认时间轴。** 如果两份录音来自同一次演出，ScoreWeaver 可以比较多个片段的波形，估计时间差并标记剪辑或漂移。先核对首尾，再导入分轨。
-2. **听有疑点的音。** 在复听页选择一个事件，减速循环附近的录音，分别试听谱面音高与分轨估计音高。可以把分轨作为第二条试听音轨。泛音、余响和串音会影响估计，和弦和鼓点不做单音比较。
+2. **听有疑点的音。** 在复听页选择一个事件，减速循环附近的录音，分别试听谱面音高与分轨估计音高。可以把分轨作为第二条试听音轨。泛音、余响和串音会影响估计，多音另做频谱对照，打击乐保留起音检查。
 3. **保存判断。** 标记“保留”“需再听”或“存疑”，写下建议按法，再导出复核记录。清除浏览器数据前请先导出。原始分谱会保持不变。
 
 确认休止段后，可以限定每轨的演奏区间。轻奏被过滤时，可放宽门限或关闭过滤。合奏 MIDI 在拍点完整时跟随现场速度，拍点不完整时按秒保留起音。详见[命令与参数](score-weaver/references/commands.md#verify-and-preview)。
@@ -145,15 +151,16 @@ python -B install.py --check
 ```sh
 python -B tests/setup_test.py
 python -B tests/performance_test.py
+python -B tests/review_test.py score-weaver
 python -B tests/regress.py score-weaver
 python -B tests/smoke.py score-weaver
 ```
 
-[全新环境测试](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml)在 Windows x64 和 Apple 芯片 Mac 上运行。测试包含 12 项安装检查、15 项音频与复核测试和 27 项回归检查。端到端样例验证本地文件、网址读取、CPU 分轨、MIDI、播放器和复听页。真实演奏的逐音准确度仍需听辨。
+[全新环境测试](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml)在 Windows x64 和 Apple 芯片 Mac 上运行。测试包含 12 项安装检查、15 项音频与复核测试、37 项弦位和多音合成测试，以及 27 项回归检查。端到端样例验证本地文件、网址读取、CPU 分轨、MIDI、播放器和复听页。真实演奏的逐音准确度仍需听辨。
 
 ## 许可与隐私
 
-复听页可能包含波形、源文件名或音频引用。使用 `--media` 会把录音复制进结果目录。分享前请检查媒体、分谱和导出的复听笔记。系统录音可能收录其他应用的声音，开始前应取得明确许可。
+复听页可能包含波形、源文件名或音频引用。使用 `--media` 会把录音复制进结果目录。分享前请检查媒体、参考帧、分谱和导出的复听笔记。系统录音可能收录其他应用的声音，开始前应取得明确许可。
 
 ScoreWeaver 自有代码与文档采用 [MIT License](LICENSE)，版权署名 PicoQuasar。分发副本或实质性部分时请保留版权及许可声明。
 

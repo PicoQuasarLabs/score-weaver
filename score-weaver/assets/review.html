@@ -37,6 +37,20 @@ canvas{display:block;width:100%;height:142px;touch-action:pan-y;cursor:pointer}
 #queue i{font:12px var(--mono);color:var(--teal)}
 aside select{width:100%;margin-top:11px}
 #reason{font-size:14px;color:var(--gold)}#guitarText{color:var(--mut)}
+.notes{margin:13px 0 17px;padding:12px 15px;border-radius:9px;background:#0d1612;line-height:1.6;overflow-wrap:anywhere}
+.notes .code{letter-spacing:.1em}.notes strong{display:block;margin:5px 0;color:var(--ink);font-size:16px}
+#summary{display:flex;flex-wrap:wrap;gap:5px 7px;margin:0 0 16px}#summary button{background:#18231c;border:1px solid #304035;padding:6px 10px;min-height:34px;font-size:13px}
+#summary button[aria-pressed=true]{color:var(--lime);border-color:#869d38;background:#242e18}
+#summary button:hover{border-color:var(--mut)}
+#shiftTab{max-width:430px;margin:9px 0 12px;display:grid;grid-template-columns:.94fr 1fr .46fr 1fr;align-items:center;text-align:center;gap:2px 0;font:700 17px var(--mono)}
+#shiftTab small{font-size:12px;color:var(--mut);padding:3px 0;letter-spacing:0;font-weight:500}
+#shiftTab span{padding:4px 0;background:linear-gradient(transparent 48%,#39483c 48% 52%,transparent 52%)}
+#shiftTab b{background:#0d1612;padding:0 8px}#shiftTab .to{color:var(--lime)}#shiftTab .from{color:var(--teal)}
+#shiftTab i{font:14px var(--mono);color:var(--mut)}
+#evidence.chord{font-size:clamp(17px,2.15vw,27px);line-height:1.4}
+#cueInfo{white-space:pre-line;color:#c4d2cb;font-size:14px}#cueAction{margin-top:10px}
+#video{width:100%;max-height:310px;object-fit:contain;background:#090e0a;border-radius:7px;margin:8px 0}
+#position,#frequency,#status,#reason,#memo,#item{overflow-wrap:anywhere}#current{min-width:0;flex-wrap:wrap}
 #memo{min-width:0;flex:1;cursor:text;background:#101713}
 .foot{color:var(--mut);padding:18px 0 26px;border-top:1px solid var(--line);margin-top:18px;font-size:13px}
 #listen{min-width:110px}#panel{margin-top:8px}#file{width:100%;max-width:100%;margin-top:8px}
@@ -48,9 +62,9 @@ aside select{width:100%;margin-top:11px}
 <main><header><div class="brand"><span class="logo">///</span>ScoreWeaver</div><span class="code" id="brand"></span></header>
 <section class="title"><div class="heroTitle"><div id="instrument" class="code"></div><h1 id="title"></h1></div>
 <div class="flex"><span id="progress"></span><button id="save" class="mini"></button></div></section>
-<div class="grid"><article><div class="desk">
+<nav id="summary"></nav><div class="grid"><article><div class="desk">
 <div class="rowTop"><div id="current"><time id="when"></time><span id="item"></span></div><div class="flex"><button id="prev">←</button><button id="next">→</button></div></div>
-<p id="reason"></p>
+<p id="reason"></p><video id="video" hidden playsinline preload="metadata"></video>
 <div class="wave"><canvas id="wave" aria-label="Audio waveform"></canvas></div>
 <div class="flex" id="transport"><button class="major" id="listen"></button><select id="source"></select>
 <select id="speed"><option>0.5×</option><option selected>0.75×</option><option>1×</option></select>
@@ -59,6 +73,10 @@ aside select{width:100%;margin-top:11px}
 <p id="status" role="status"></p>
 <div class="compare"><div class="part"><span class="label" id="leftTitle"></span><p class="pitch" id="written"></p><p class="hint" id="position"></p><button id="playWritten"></button></div>
 <div class="part"><span class="label" id="rightTitle"></span><p class="pitch" id="evidence"></p><p class="hint" id="frequency"></p><button id="playMeasured"></button></div></div>
+<section class="notes" id="cues" hidden>
+<div class="code" id="cueLabel"></div><strong id="cueDetail"></strong><div id="shiftTab" hidden role="group"></div><div id="cueInfo"></div>
+<div class="flex" id="cueAction"><button id="candidate"></button><button id="earlier"></button></div>
+</section>
 <div class="line"><div class="flex" id="decisions"><button data-pick="keep"></button><button data-pick="revisit"></button><button data-pick="unclear"></button></div><a id="practice" hidden></a></div>
 <div class="flex" id="panel"><input id="memo" type="text" maxlength="240" autocomplete="off"></div>
 </div><p class="hint meta" id="tip"></p></article>
@@ -73,10 +91,36 @@ const $=id=>document.getElementById(id), tr=(en,zh)=>data.lang==='zh'?zh:en;
 document.documentElement.lang=tr('en','zh-Hans');
 const set=(id,v)=>$(id).textContent=v, hint=(id,v)=>{ $(id).setAttribute('aria-label',v);$(id).title=v };
 const names={conflict:tr('Different pitch','其他音高'),partial:tr('Octave or partial','八度或泛音'),weak:tr('Weak or unstable','信号较弱或不稳定'),match:tr('Pitch agreement','基音相符'),chord:tr('Chord','和弦'),unpitched:tr('Unpitched','无固定音高'),gesture:tr('Technique','特殊奏法'),outside:tr('Outside stem','分轨之外'),unknown:tr('No pitch check','仅看谱面'),flagged:tr('Flagged','谱面存疑'),all:tr('All events','全部事件')};
+const issues={
+ harmonic_or_shape:tr('One harmonic series or a moved voicing?','单音泛音还是和弦移位？'),
+ tail_or_attack:tr('Ringing chord or new attack?','前一和弦余响还是再次起音？'),
+ shape_outside_window:tr('Voicing conflicts with hand region. Check alternative strings.','候选手型与把位冲突，请复核其他弦位。'),
+ position_conflict:tr('Outside the observed region','与记录把位冲突'),wide_grip:tr('Wide stretch','跨度偏大'),fast_shift:tr('Rapid shift','快速换把'),
+ open_gesture:tr('Open string technique','空弦奏法'),check_legato:tr('Legato direction','击勾弦方向'),finger_order:tr('Finger order','左手指序'),
+ rapid_repeat:tr('Count the attacks','核对拨弦次数'),string_overlap:tr('Overlapping string','同弦延音冲突'),
+ occupied:tr('No available string','弦已占用'),out_of_range:tr('Pitch outside range','超出音域'),outside_window:tr('No position in region','把位内无可用弦位'),
+ moved_shape:tr('Possible transposed voicing','可能整组移位'),missing_voice:tr('Check for missing notes','核对和弦漏音'),
+ multiple_peaks:tr('Several independent peaks','多个独立波峰'),similar_ending:tr('Compare this ending','对照相似句尾')
+};
+Object.assign(names,{harmonic:tr('Harmonic ambiguity','泛音歧义'),priority:tr('Priority checks','重点复核'),shapes:tr('Voicing candidates','多音候选'),positions:tr('Position conflicts','把位冲突'),
+ technique:tr('Playability','弦位与奏法'),repeats:tr('Related endings','相似句尾'),hands:tr('Hand samples','手部抽查'),onsets:tr('Close attacks','相邻起音')});
+const matches=(e,key)=>{switch(key){
+ case 'harmonic':return !!e.harmonicQuestion;
+ case 'priority':return e.checks?.length||e.status==='conflict';
+ case 'shapes':return !!e.voicing;
+ case 'positions':return e.checks?.includes('position_conflict');
+ case 'technique':return e.checks?.some(k=>!['similar_ending','rapid_repeat','moved_shape','missing_voice','multiple_peaks','position_conflict','tail_or_attack','harmonic_or_shape'].includes(k));
+ case 'hands':return e.samplePosition;
+ case 'repeats':return e.checks?.includes('similar_ending');
+ case 'onsets':return e.checks?.some(k=>k==='rapid_repeat'||k==='tail_or_attack');
+ case 'flagged':return e.flag;
+ case 'all':return true;
+ default:return e.status===key;
+}};
 const reasons={contact:'触弦范围',positionOrAttack:'把位或起音',gesture:'演奏轨迹',weakPitchEvidence:'音高证据不足',chordTones:'和弦内声',harmonicAmbiguity:'泛音归属',review:'初稿'};
 const decisions={keep:tr('Keep','保留'),revisit:tr('Recheck','需再听'),unclear:tr('Unsure','存疑')};
 const fmt=t=>Math.floor(Math.round(100*t)/6000)+':'+((Math.round(100*t)%6000)/100).toFixed(2).padStart(5,'0'), pitch=n=>['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'][Math.round(n)%12]+(Math.floor(Math.round(n)/12)-1), hz=n=>440*Math.pow(2,(n-69)/12);
-function display(r){return r.p.map(pitch).join(' + ')||'×'}
+function display(r){return (r.group||r.p).map(pitch).join(' + ')||'×'}
 set('title',data.title);set('instrument',tr(data.part,({electricguitar:'电吉他',bass:'贝斯',drums:'鼓',keys:'键盘',vocals:'人声'})[data.part]||data.part)+'   /   '+events.length+' '+tr('events','个事件'));set('brand',tr('LISTENING REVIEW','逐音复听'));
 document.title=data.title+' · '+$('brand').textContent;
 set('save',tr('Export notes ↓','导出复核记录 ↓'));set('queueTitle',tr('Listen next','复听队列'));set('loop',tr('Repeat','循环'));
@@ -90,21 +134,35 @@ pickers.forEach(b=>b.textContent=decisions[b.dataset.pick]);
 const dbKey='sw-review-1-'+data.scoreSha256;let marks={};
 try{marks=JSON.parse(localStorage.getItem(dbKey)||'{}')||{}}catch(_){}
 let list=[],slot=0,r,start,end,loop=false,sourceURL,animation=0,epoch=0,stored=true;
-const player=new Audio();player.preload='metadata';player.preservesPitch=true;
+let playStop=0,inCompare=false;
+const player=$('video');player.preservesPitch=true;
+player.addEventListener('loadedmetadata',()=>{player.hidden=!player.videoWidth});
+hint('filter',tr('Filter events','筛选事件'));hint('speed',tr('Speed','播放速度'));hint('source',tr('Sound source','音频来源'));
+set('cueLabel',tr('Check by ear and sight','听音与画面复核'));
+set('candidate',tr('♫  Try candidate','♫  试听候选'));
 const option=(sel,label,value)=>sel.add(new Option(label,value));
 data.media.forEach((url,i)=>{if(url)option($('source'),i?tr('Focus','突出声部'):tr('Original','现场原声'),url)});
 if(!$('source').length){$('source').hidden=true;$('file').hidden=false;$('listen').disabled=true}
-for(const key of ['conflict','partial','flagged','gesture','chord','unpitched','weak','match','outside','unknown','all']){
- const count=key==='flagged'?events.filter(e=>e.flag).length:key==='all'?events.length:data.counts[key];
- if(count)option($('filter'),names[key]+'   ·   '+count,key)
+$('summary').setAttribute('aria-label',tr('Quick filters','快速筛选'));
+for(const key of ['priority','positions','shapes','harmonic','onsets','repeats','technique','conflict','partial','hands','flagged','gesture','chord','unpitched','weak','match','outside','unknown','all']){
+ const count=events.filter(e=>matches(e,key)).length;
+ if(count)option($('filter'),names[key]+'   ·   '+count,key);
+ if(count&&['priority','positions','shapes','harmonic','onsets','repeats','all'].includes(key)){
+  const b=document.createElement('button');b.value=key;b.textContent=names[key]+'  '+count;
+  b.onclick=()=>{$('filter').value=key;filtered()};$('summary').append(b)
+ }
 }
-function filtered(){let key=$('filter').value;list=events.filter(e=>key==='all'||(key==='flagged'?e.flag:e.status===key));show(0)}
+function filtered(){
+ const key=$('filter').value;
+ for(const b of $('summary').children)b.setAttribute('aria-pressed',String(b.value===key));
+ list=events.filter(e=>matches(e,key));show(0)
+}
 function queue(){
  const q=$('queue');q.replaceChildren();const from=Math.max(0,Math.min(list.length-120,slot-40)),to=Math.min(list.length,from+120);
  set('queueIndex',(slot+1)+'  /  '+list.length);
  for(let j=from;j<to;j++){
   const n=list[j],li=document.createElement('li'),btn=document.createElement('button'),t=document.createElement('time'),title=document.createElement('b'),m=document.createElement('i');
-  t.textContent=fmt(n.t);title.textContent=display(n)+(n.observed!=null?' → '+pitch(n.observed):n.tech?' · '+n.tech:'');
+  t.textContent=fmt(n.t);title.textContent=display(n)+(n.voicing?' → '+n.voicing.pitches.map(pitch).join(' + '):n.observed!=null?' → '+pitch(n.observed):n.tech?' · '+n.tech:'');
   m.textContent=decisions[marks[n.i]?.decision]||(marks[n.i]?.note?'✎':'');
   btn.setAttribute('aria-current',String(slot===j));btn.onclick=()=>show(j);btn.append(t,title,m);li.append(btn);q.append(li)
  }
@@ -120,20 +178,74 @@ function update(changes){
  try{localStorage.setItem(dbKey,JSON.stringify(marks))}catch(_){stored=false}
  progress()
 }
+function showShift(v){
+ const grid=$('shiftTab');grid.replaceChildren();grid.hidden=!v?.tab;
+ if(!v?.tab)return;
+ const label=tr('Earlier shape and possible new shape','前一手型与候选手型');
+ grid.setAttribute('aria-label',label);
+ const cell=(tag,text,kind='')=>{const n=document.createElement(tag);n.textContent=text;n.className=kind;grid.append(n);return n};
+ const fret=(f,style)=>{const b=document.createElement('b');b.textContent=f;cell('span','',style).append(b)};
+ cell('small',tr('String','弦号'));cell('small',fmt(v.fromTime));cell('small','');cell('small',fmt(r.t));
+ v.tab.forEach(([s,f],i)=>{
+   cell('i',tr('S'+s,s+' 弦'));fret(v.fromTab[i][1],'from');cell('i','→');fret(f,'to');
+ });
+}
+function cues(){
+ const v=r.voicing,w=data.positionWindows?.[r.window],lines=[],why=(r.checks||[]).map(k=>issues[k]||k);
+ const tab=pairs=>pairs.map(([s,f])=>tr('S'+s+' / '+f,s+'弦 '+f+'品')).join('   ·   ');
+ if(w){
+   const origin={video:tr('Video','视频'),user:tr('User','用户'),phrase:tr('Phrase inference','乐句推断')}[w.source];
+   lines.push(origin+' · '+tr('Frets ','品位 ')+w.minFret+'–'+w.maxFret+(w.strings?' · '+tr('Strings ','弦 ')+w.strings.join('/'):''));
+   if(w.frames?.length)lines.push(tr('Frames ','参考帧 ')+w.frames.map(fmt).join('  '));
+ }
+ if(r.alternativeTab)lines.push(tr('Same pitches, possible placement','同音候选弦位')+'  '+tab(r.alternativeTab));
+ if(r.alternativeIssue)lines.push(issues[r.alternativeIssue]);
+ showShift(v);
+ if(v){
+   if(v.fromTime!=null){
+     why.push((v.shift>0?'+':'')+v.shift+tr(' semitones',' 半音'));
+     if(!v.tab)lines.push(tr('Earlier attack  ','前次起音  ')+fmt(v.fromTime));
+   }
+   if(r.observed!=null)lines.push(tr('Candidate','候选')+'   '+v.pitches.map(pitch).join(' + '));
+   lines.push(tr('Stem peaks','分轨峰值')+'   '+v.peaksHz.join(' / ')+' Hz');
+   lines.push(v.mixPitches?tr('Also in mix','原声也有频峰')+'   '+(v.mixPitches.map(pitch).join(' + ')||'—'):tr('Stem only','仅分轨证据'));
+   if(v.competing)lines.push(tr('Another possibility','另一种可能')+'   '+v.competing.map(pitch).join(' + '));
+ }
+ if(r.harmonicQuestion){
+   const q=r.harmonicQuestion;
+   lines.push(tr('These peaks fit both a missing fundamental and a shifted shape. Check independent attacks.','这些频峰既可来自缺失基音的泛音列，也符合整组移位。请复听各音的起音。'));
+   lines.push(fmt(q.fromTime)+'   '+(q.shift>0?'+':'')+q.shift+tr(' semitones',' 半音')+'   ·   '+q.peaksHz.join(' / ')+' Hz');
+ }
+ if(r.supportedPitches)lines.push(tr('Written pitches with spectral support','谱面音中有频峰支持的音')+'   '+(r.supportedPitches.map(pitch).join(' + ')||'—'));
+ if(r.samplePosition)lines.push(tr('Check the visible hand region. Pitch alone leaves several possible locations.','同一实音有多个弦位。请对照前后镜头确认手部区域。'));
+ if(r.related)lines.push(tr('Compare independently with','分别对照')+'   '+r.related.map(fmt).join('  '));
+ if(r.checks?.includes('rapid_repeat'))lines.push(tr('Listen for a second attack before merging notes.','先辨认第二次起音，再决定是否合并。'));
+ set('cueDetail',why.join('  ·  '));set('cueInfo',lines.join('\n'));
+ $('cues').hidden=!why.length&&!lines.length;
+ $('candidate').hidden=!v||r.observed==null;
+ const at=v?.fromTime??r.harmonicQuestion?.fromTime??r.related?.[0];
+ $('earlier').hidden=at==null;
+ if(at!=null)set('earlier',tr('Compare  ','对照  ')+fmt(at));
+ $('cueAction').hidden=$('candidate').hidden&&at==null;
+}
 function show(i){
  stop();slot=Math.max(0,Math.min(list.length-1,i));r=list[slot];start=Math.max(0,r.t-.68);end=Math.min(data.duration,r.t+r.d+.67);
  $('prev').disabled=slot===0;$('next').disabled=slot===list.length-1;
- set('when',fmt(r.t));set('item','#'+(r.i+1)+(r.bar?'  /  '+tr('Span ','谱格 ')+r.bar:''));
+ set('when',fmt(r.t));set('item','#'+(r.i+1)+(r.bar?'  /  '+tr('Bar ','小节 ')+r.bar:''));
  const why=r.flag?tr(String(r.flag),(reasons[r.flag]||r.flag)):'';
  const techName={mute:'短音',h:'击弦',p:'勾弦',pinch:'人工泛音',x:'闷扫',vib:'揉弦',rake:'刮扫'};
  set('reason',[names[r.status],why,tr(r.tech,techName[r.tech]||r.tech)].filter(Boolean).join('  ·  '));
  set('written',display(r));set('position',r.slide?tr('Frets ','品位 ')+r.slide.join(' → '):r.tab?.map(([s,f])=>tr('S'+s+' / '+(f<0?'×':f),s+'弦 '+(f<0?'×':f+'品'))).join('  ·  ')||r.p.map(n=>hz(n).toFixed(1)+' Hz').join('  '));
- const has=r.observed!=null;
- set('evidence',has?pitch(r.observed):'—');set('frequency',has?hz(r.observed).toFixed(1)+' Hz  ·  '+Math.round(100*(r.observed-Math.round(r.observed)))+' ¢':names[r.status]);
- $('playWritten').disabled=!r.p.length;$('playMeasured').disabled=!has;$('memo').value=marks[r.i]?.note||'';
+ const has=r.observed!=null, candidate=!has&&!!r.voicing;
+ set('rightTitle',candidate?tr('Voicing to check','待核对的多音'):tr('In the stem','分轨估计音高'));
+ set('playMeasured',candidate?tr('♫  Try candidate','♫  试听候选'):tr('♫  Estimate','♫  试听估计音'));
+ $('evidence').classList.toggle('chord',candidate);
+ set('evidence',candidate?r.voicing.pitches.map(pitch).join(' + '):has?pitch(r.observed):'—');
+ set('frequency',candidate?tr('Possible voicing','候选音组，需复听'):has?hz(r.observed).toFixed(1)+' Hz  ·  '+Math.round(100*(r.observed-Math.round(r.observed)))+' ¢':names[r.status]);
+ $('playWritten').disabled=!(r.group||r.p).length;$('playMeasured').disabled=!has&&!candidate;$('memo').value=marks[r.i]?.note||'';
  set('status',fmt(start)+'  –  '+fmt(end)+'  ·  '+Math.round(r.d*1000)+' ms');
  if(data.practice){$('practice').hidden=false;$('practice').href=data.practice+'?at='+r.t;set('practice',tr('Open score ↗','进入跟谱 ↗'))}
- progress();queue();draw()
+ cues();progress();queue();draw()
 }
 function draw(){
  if(!r)return;
@@ -156,26 +268,27 @@ function draw(){
  if(!player.paused){g.fillStyle='#fff';g.fillRect(px(player.currentTime)-1,0,2,h-18)}
 }
 function stop(){epoch++;cancelAnimationFrame(toneFrame);tonePlayer.pause();cancelAnimationFrame(animation);player.pause();set('listen',tr('▶  Listen','▶  复听'));draw()}
-function play(from=start){
+function play(from=start,to=end,comparison=false){
  stop();const token=epoch;
  if(!$('source').value&&!sourceURL){$('file').click();return}
+ playStop=to;inCompare=comparison;
  const src=sourceURL||$('source').value;
  if(player.getAttribute('src')!==src){player.setAttribute('src',src);player.load()}
  const fail=()=>{if(token===epoch){stop();set('status',tr('Cannot play this media. Choose an aligned local file.','无法播放，请选择与谱面同起点的本地文件。'));$('file').hidden=false}};
  const tick=()=>{
   if(token!==epoch)return;
-  if(player.currentTime>=end-.004||player.ended){
-   if(loop){player.currentTime=start;if(player.paused)player.play().catch(fail)}
+  if(player.currentTime>=to-.004||player.ended){
+   if(loop&&!comparison){player.currentTime=start;if(player.paused)player.play().catch(fail)}
    else {stop();return}
   }
   draw();animation=requestAnimationFrame(tick)
  };
  player.playbackRate=parseFloat($('speed').value);
  player.currentTime=from;
- set('listen',tr('Ⅱ  Pause','Ⅱ  暂停'));set('status',fmt(from)+'  –  '+fmt(end)+'  ·  '+Math.round(r.d*1000)+' ms');
+ set('listen',tr('Ⅱ  Pause','Ⅱ  暂停'));set('status',fmt(from)+'  –  '+fmt(to)+'  ·  '+Math.round(r.d*1000)+' ms');
  player.play().then(()=>{if(token===epoch)tick()}).catch(fail)
 }
-player.addEventListener('timeupdate',()=>{if(!player.paused&&player.currentTime>=end){if(loop)player.currentTime=start;else stop()}});
+player.addEventListener('timeupdate',()=>{if(!player.paused&&player.currentTime>=playStop){if(loop&&!inCompare)player.currentTime=start;else stop()}});
 const tonePlayer=document.createElement('audio');
 let toneURL,toneFrame=0,toneEnd=0;
 function cutoffTone(){
@@ -218,7 +331,9 @@ $('file').onchange=()=>{const f=$('file').files[0];if(!f)return;stop();if(source
 $('speed').onchange=()=>{player.playbackRate=parseFloat($('speed').value)};
 $('source').onchange=()=>{if(!player.paused)play()};
 $('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',String(loop))};
-$('playWritten').onclick=()=>audition(r.p,r.writtenSlot);$('playMeasured').onclick=()=>audition([r.observed],r.measuredSlot);
+$('candidate').onclick=()=>audition(r.voicing.pitches,r.candidateSlot);
+$('earlier').onclick=()=>{const at=r.voicing?.fromTime??r.harmonicQuestion?.fromTime??r.related[0];play(Math.max(0,at-.22),Math.min(data.duration,at+.52),true)};
+$('playWritten').onclick=()=>audition(r.group||r.p,r.writtenSlot);$('playMeasured').onclick=()=>r.observed!=null?audition([r.observed],r.measuredSlot):audition(r.voicing.pitches,r.candidateSlot);
 $('prev').onclick=()=>show(slot-1);$('next').onclick=()=>show(slot+1);$('filter').onchange=filtered;
 $('memo').addEventListener('input',()=>update({note:$('memo').value}));
 $('memo').onchange=queue;
@@ -235,5 +350,13 @@ window.addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 window.addEventListener('resize',draw);window.addEventListener('pagehide',stop);
-filtered()
+filtered();
+const requested=new URLSearchParams(location.search).get('event');
+if(requested!=null){
+ const found=events.find(e=>String(e.id)===requested);
+ if(found){
+  const key=[...$('filter').options].find(o=>matches(found,o.value)).value;
+  $('filter').value=key;filtered();show(list.indexOf(found))
+ }
+}
 </script></body></html>

@@ -69,3 +69,44 @@ with tempfile.TemporaryDirectory(prefix="ScoreWeaver 测试 ") as folder:
     assert review["counts"].get("match",0)>=4
     assert json.loads((bundle/"ensemble.json").read_text("utf8"))["parts"][0]["events"]>0
     print("PASS: local and URL input, detection, MIDI, verification and player.")
+
+
+    # Real polyphonic model output, with no supplied score or pitch list at inference time.
+    import numpy as np
+    chords=[(.2,.42,[52,59,64]),(.97,.42,[54,61,66]),(1.7,.94,[55,62,67]),
+            (3,.85,[57,64,69]),(4.26,.45,[52,59,64]),(5,.46,[55,62,67])]
+    samples=np.zeros(6*rate)
+    for t,d,pitches in chords:
+        clock=np.arange(round(d*rate))/rate
+        for j,key in enumerate(pitches):
+            start=round((t+.005*j)*rate)
+            phase=2*np.pi*clock*440*2**((key-69)/12)+.45
+            y=sum(a*np.sin(h*phase) for h,a in enumerate((1,.33,.22,.08,.06),1))
+            y*=np.exp(-clock*.82)*np.clip(clock*260,0,1)*np.clip((d-clock)*12,0,1)*.125
+            samples[start:start+len(y)]+=y
+    poly=root/"chords.wav"
+    with wave.open(str(poly),"wb") as w:
+        w.setparams((1,2,rate,0,"NONE","NONE"))
+        w.writeframes(np.rint(samples*32767).astype("<i2").tobytes())
+    regions=root/"positions.json"
+    regions.write_text(json.dumps(dict(windows=[dict(start=0,end=6,minFret=4,maxFret=12,source="user")])),"utf8")
+    line=root/"chords"
+    run("arrange",poly,line,"--part","take=guitar","--solo","--strings","take=64,59,55,50,45,40",
+        "--positions","take="+str(regions))
+    run("verify",line,"--review")
+    run("review",line,"--part","take","--stem",poly)
+    events=json.loads((line/"take/score.json").read_text("utf8"))["events"]
+    polyphony=json.loads((line/"take-review.json").read_text("utf8"))["polyphony"]
+    assert polyphony["writtenChords"]>=4,polyphony
+    held={}
+    placed=0
+    for e in events:
+        pos=e.get("suggestedPosition")
+        if pos:
+            assert 4<=pos["fret"]<=12
+            assert held.get(pos["string"],0)<=e["t"]+.0003
+            held[pos["string"]]=e["t"]+e["d"]
+            placed+=1
+    assert placed>=12,placed
+    run("render_midi",line,root/"chords.mid")
+    print("PASS: polyphonic candidates, string positions, review and MIDI.",flush=True)

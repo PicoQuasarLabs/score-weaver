@@ -4,7 +4,7 @@ import bisect
 import io
 import json
 import math
-import re
+from fretted import open_pitch
 from pathlib import Path
 
 import mido
@@ -13,18 +13,6 @@ from verify import check,read,verify
 PPQ=9600
 PROGRAMS={"guitar":24,"acousticguitar":25,"electricguitar":29,"bass":33,"doublebass":43,
           "violin":40,"viola":41,"cello":42,"voice":53,"vocals":53,"flute":73,"trumpet":56}
-
-def open_pitch(value):
-    if type(value) is int:
-        pitch=value
-    else:
-        m=re.fullmatch(r"([A-Ga-g])([b#♭♯]?)(-?\d+)",str(value))
-        check(m is not None,"Need scientific pitch with octave or MIDI integer for every open string")
-        note,acc,octave=m.groups()
-        pitch=12*(int(octave)+1)+[0,2,4,5,7,9,11]["CDEFGAB".index(note.upper())]
-        pitch+=int(acc in ("#","♯"))-int(acc in ("b","♭"))
-    check(0<=pitch<=127,"Open string outside MIDI range")
-    return pitch
 
 def timeline(grid,duration):
     """Use a complete measured grid when available. No guessing missing beats."""
