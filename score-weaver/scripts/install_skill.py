@@ -16,7 +16,7 @@ NAME = "score-weaver"
 ROOTS = {"claude": ".claude/skills", "codex": ".agents/skills", "agents": ".agents/skills"}
 REQUIRED = ("scripts/bootstrap.py", "scripts/runtime_paths.py", "scripts/prefetch.py", "SKILL.md", "agents/openai.yaml", "assets/viewer.html", "references/hosts.md",
             "references/parts.md", "references/commands.md", "scripts/arrange.py",
-            "scripts/media_input.py", "scripts/player.py", "scripts/verify.py",
+            "scripts/media_input.py", "scripts/align_audio.py", "scripts/render_midi.py", "scripts/review.py", "assets/review.html", "scripts/player.py", "scripts/verify.py",
             "scripts/doctor.py", "scripts/detect_parts.py", "scripts/requirements-parts.txt",
             "scripts/install_skill.py", "scripts/split_parts.py", "scripts/export_score.py")
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")

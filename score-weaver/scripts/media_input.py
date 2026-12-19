@@ -6,14 +6,34 @@ from runtime_paths import enable_media
 
 enable_media()
 
+def failure(stderr):
+    # Never relay tool output. It can contain signed URLs or private file names.
+    detail=stderr.lower()
+    if any(s in detail for s in (b"sign in",b"login required",b"log in",b"requires authentication",b"private video",b"members-only",b"http error 401")):
+        return "站点要求登录或验证。浏览器播放不代表脚本可读取。请提供有权使用的本地文件，无需密码或 Cookie。"
+    if b"no module named yt_dlp" in detail:
+        return "缺少 yt-dlp。请用 doctor.py --require url 检查当前解释器。"
+    if b"unsupported url" in detail:
+        return "下载器不支持此链接。请提供单个作品的链接或本地文件。"
+    if any(s in detail for s in (b"timed out",b"name resolution",b"network is unreachable",b"http error 429",b"failed to resolve")):
+        return "网络连接失败或站点限流。请稍后重试，或改用本地文件。"
+    if b"http error 403" in detail or b"geo-restricted" in detail:
+        return "站点拒绝读取此内容。请改用有权访问的本地文件。"
+    return "媒体读取失败。请核对链接、文件格式或访问权限，也可改用本地原文件。"
+
 def run(args, timeout):
     try:
         proc = subprocess.run(args, capture_output=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired):
         raise SystemExit("无法运行工具或操作超时，请检查依赖与网络。")
     if proc.returncode:
-        raise SystemExit("媒体读取失败。请核对链接、文件格式或访问权限，也可改用本地原文件。")
-    return json.loads(proc.stdout)
+        raise SystemExit(failure(proc.stderr))
+    try:
+        result=json.loads(proc.stdout)
+    except (ValueError,UnicodeError):
+        raise SystemExit("无法解析媒体信息，请检查文件或链接。") from None
+    if not isinstance(result,dict):raise SystemExit("无可用的媒体信息。")
+    return result
 
 def probe(path):
     if not shutil.which("ffprobe"):
@@ -23,8 +43,17 @@ def probe(path):
              "-of","json",str(path.resolve())],90)
     if not any(s.get("codec_type")=="audio" for s in r.get("streams",[])):
         raise SystemExit("没有可用音轨。请提供配套音频并校时。")
+    if not shutil.which("ffmpeg"):raise SystemExit("需要 FFmpeg 以验证音轨解码。")
+    try:
+        test=subprocess.run(["ffmpeg","-v","error","-nostdin","-protocol_whitelist","file,pipe","-i",
+                             str(path.resolve()),"-map","0:a:0","-frames:a","1","-ac","1","-ar","8000",
+                             "-f","s16le","-"],capture_output=True,timeout=90)
+    except (OSError,subprocess.TimeoutExpired):
+        raise SystemExit("音轨解码工具不可用或操作超时。") from None
+    if test.returncode or not test.stdout:
+        raise SystemExit("检测到音轨，但无法解码音频。请检查文件是否完整。")
     dur = r.get("format",{}).get("duration")
-    return dict(duration=float(dur) if dur and dur!="N/A" else None,streams=r["streams"])
+    return dict(duration=float(dur) if dur and dur!="N/A" else None,streams=r["streams"],decodedAudioSample=True)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

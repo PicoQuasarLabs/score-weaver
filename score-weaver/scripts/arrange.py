@@ -40,7 +40,25 @@ def tab_positions(events,opens,limit):
 def read(p):return json.loads(Path(p).read_text("utf-8-sig"))
 def save(p,x):p.write_text(json.dumps(x,ensure_ascii=False,indent=2,allow_nan=False),encoding="utf8")
 
-def pitched(sound,model,label):
+def filter_quiet(events,x,db):
+    """Reject very quiet pitched onsets relative to this stem, at 22050 Hz."""
+    if db==0 or not events:return events
+    if not len(x):return []
+    # A 20 ms envelope. Keep brief solo passages even when p99 is near silence.
+    blocks=np.pad(x,(0,(-len(x))%441)).reshape(-1,441)
+    env=np.sqrt(np.mean(np.square(blocks),axis=1,dtype=np.float64))
+    ref=max(np.percentile(env,99),env.max()*.05)
+    if not np.isfinite(ref):raise ValueError("Non-finite audio")
+    if ref==0:return []
+    floor=ref*10**(-db/20)
+    keep=[]
+    for e in events:
+        start=int(e["t"]*50)
+        stop=int(np.ceil((e["t"]+min(.16,e["d"]))*50))
+        if np.max(env[start:stop],initial=0)>=floor:keep.append(e)
+    return keep
+
+def pitched(sound,model,label,quiet_db=45,report=None):
     x=audio(sound,22050)
     net=session(model)
     sig=np.pad(x,(22*256,43844))
@@ -70,7 +88,10 @@ def pitched(sound,model,label):
                 if val>=.46:
                     out.append(dict(t=round(a*step,4),d=round((b-a)*step,4),midi=k+21,
                                     strength=round(val,3),review=True))
-    return sorted(out,key=lambda e:e["t"])
+    kept=filter_quiet(out,x,quiet_db)
+    if report is not None:
+        report["quietFilter"]=dict(dbBelowReference=quiet_db,before=len(out),removed=len(out)-len(kept))
+    return sorted(kept,key=lambda e:e["t"])
 
 def percussion(sound):
     x=audio(sound,16000)
@@ -122,13 +143,19 @@ def main():
     p.add_argument("--device", choices=["auto","cpu","cuda"], default="auto",help="Device for Demucs separation")
     p.add_argument("--stems",type=Path,help="Separated WAVs named by part key or common stem")
     p.add_argument("--stem",action="append",default=[],help="key=aligned isolated audio path")
+    p.add_argument("--active",action="append",default=[],metavar="ID=START:END",
+                   help="Keep draft onsets inside a confirmed interval in source seconds. Repeatable.")
     p.add_argument("--score",action="append",default=[],help="key=existing performance JSON")
     p.add_argument("--strings",action="append",default=[],help="key=open MIDI pitches from string 1, comma separated, monophonic only")
+    p.add_argument("--quiet-db",type=float,default=45,
+                   help="Filter pitched onsets this many dB below each stem's reference RMS (0 disables)")
     p.add_argument("--frets",type=int,default=20)
     p.add_argument("--timeline",type=Path,help="Shared measures and sections from an aligned score")
     p.add_argument("--split",action="store_true",help="Run Demucs for supported missing stems")
     p.add_argument("--solo",action="store_true",help="Use the recording directly for a single isolated part")
     a=p.parse_args()
+    if not 0<=a.quiet_db<=160:p.error("--quiet-db must be in [0,160]")
+    if a.frets<0:p.error("--frets must be nonnegative")
     def mapping(args):
         items={}
         for opt in args:
@@ -157,6 +184,17 @@ def main():
             parts[name]=name
             occupied.add(family(name))
     if (set(stems)|set(scores)|set(tuning))-set(parts):p.error("Unknown part key. Specify it with --part.")
+    intervals={}
+    for arg in a.active:
+        key,_,value=arg.partition("=")
+        try:start,stop=map(float,value.split(":"))
+        except ValueError:p.error("Use --active id=start:end in seconds")
+        if key not in parts or key in scores or not 0<=start<stop<=dur+.0001:
+            p.error("Active intervals require a generated part and valid source times")
+        intervals.setdefault(key,[]).append([start,min(stop,dur)])
+    for ranges in intervals.values():
+        ranges.sort()
+        if any(a1>b0 for (_,a1),(b0,_) in zip(ranges,ranges[1:])):p.error("Overlapping active intervals")
     if a.solo and len(parts)!=1:p.error("--solo requires one part")
     if a.solo:stems[next(iter(parts))]=str(a.media)
     root=a.output
@@ -216,9 +254,19 @@ def main():
             else:
                 url="https://raw.githubusercontent.com/spotify/basic-pitch/main/basic_pitch/saved_models/icassp_2022/nmp.onnx"
                 model=cached(a.models,url,"2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec")
-                events=pitched(sound,model,label)
+                events=pitched(sound,model,label,a.quiet_db,info)
                 method="basic_pitch_candidates"
             events=[e for e in events if e["t"]<dur-.0001]
+            if k in intervals:
+                before=len(events)
+                for e in events:
+                    for start,stop in intervals[k]:
+                        if start<=e["t"]<stop:
+                            e["d"]=min(e["d"],round(stop-e["t"],6))
+                            break
+                    else:e["d"]=0
+                events=[e for e in events if e["d"]>0]
+                info.update(activeSeconds=intervals[k],outsideRemoved=before-len(events))
             for i,e in enumerate(events,1):
                 e["id"]=f"{k}-{i:05}"
                 e["d"]=min(e["d"],round(dur-e["t"],4))
@@ -226,13 +274,14 @@ def main():
                 if kind=="percussion" or any(n["t"]+.0003<e["t"]+e["d"] for e,n in zip(events,events[1:])):
                     raise ValueError("String suggestions need a monophonic pitched line")
                 opens=[int(s) for s in tuning[k].split(",")]
+                if not all(0<=n<=127 for n in opens):p.error("Invalid open string pitch")
                 info.update(openMidiFromString1=opens,maxFret=a.frets)
                 tab_positions(events,opens,a.frets)
             info.update(status="draft" if events else "no_events",method=method,events=len(events),score=k+"/score.json")
-            save(directory/"score.json",dict(schema="performance-part/1",part=info,events=events))
             if events:
                 midi(directory/"preview.mid",events,kind,label,dur)
                 info["midi"]=k+"/preview.mid"
+            save(directory/"score.json",dict(schema="performance-part/1",part=info,events=events))
         save(directory/"part.json",info)
         print(k,info["status"],info.get("events",""),flush=True)
         index["parts"].append(info)

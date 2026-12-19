@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory(prefix="sw-check-") as tmp:
     python = report["python"]
     assert report["ready"] == dict(core=True,url=True,split=True)
     run(python,"-B","tests/setup_test.py")
+    run(python,"-B","tests/performance_test.py")
     run(python,"-B","tests/regress.py",sk)
     run(python,"-B","install.py","--project",project,"--models")
     run(python,"-B","tests/smoke.py",sk)

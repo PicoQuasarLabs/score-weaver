@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>Multi-part scores</strong> · Codex Skill · v1.2.0<br>
-  Turn a recording or video into time-aligned parts, MIDI files and a practice player.
+  <strong>Multi-part scores</strong> · Codex Skill · v1.3.0<br>
+  Turn a recording or video into time-aligned parts, a multi-track MIDI file and a practice player.
 </p>
 
 <p align="center">
@@ -16,18 +16,21 @@
 <p align="center">
   <a href="#install-with-codex">Install</a> ·
   <a href="#first-transcription">Examples</a> ·
+  <a href="#review-notes-by-ear">Review</a> ·
   <a href="#output-files">Output</a> ·
   <a href="#platforms-and-separate-setup">Platforms</a> ·
   <a href="#license-and-privacy">License</a>
 </p>
 
-Select instruments or let Codex identify them. Keep the timing of the performance for editing, arranging and teaching.
+Choose an instrument or let Codex identify several parts. Listen to individual notes in the recording before you use a draft for arranging or teaching.
 
 <p align="center">
   <img src="docs/assets/score-weaver.gif" width="932" alt="Scrolling guitar TAB with current frets in lime and the next fingering in teal">
   <br>
   <em>Two original bars at 96 BPM in a custom ScoreWeaver player. The fretboard previews the next fingering as the TAB scrolls.</em>
 </p>
+
+**New in v1.3.0** · [Note review](#review-notes-by-ear) · Recording alignment · Quiet passage filtering · MIDI with tempo changes · [Release notes](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.3.0)
 
 ## Install with Codex
 
@@ -37,12 +40,17 @@ Send this line to Codex in a session with network and local terminal access. Cod
 Install and set up https://github.com/PicoQuasarLabs/score-weaver
 ```
 
+Already installed? Ask Codex to upgrade. The installer backs up recognized copies and reuses a compatible runtime.
+
+```text
+Upgrade https://github.com/PicoQuasarLabs/score-weaver to v1.3.0 and verify the installation and models.
+```
+
 <details>
-<summary>Installation details and upgrades</summary>
+<summary>Installation details</summary>
 
 - The installer prepares a separate Python 3.11 environment for CPU source separation, instrument detection, MIDI, URL intake and FFmpeg. It verifies model files with SHA-256. Leave several GB free for the first download. Codex may request permission.
 - A complete runtime reports `true` for `core`, `split` and `url`. Preloading the models also returns `models_checked: true`. Use `$score-weaver` on the next turn. Open a new session if the skill list has not refreshed.
-- To upgrade, tell Codex explicitly. The installer backs up a recognized earlier copy before replacing it and reuses an identical installation.
 - Downloading models and accessing media sites requires a network connection and appropriate permissions.
 
 **For Codex** · Read [AGENTS.md](AGENTS.md), fetch the repository and run `python -B install.py --models` at the root. Check the skill path and all three capabilities. If you copied only `score-weaver/`, run `scripts/bootstrap.py --models` from that directory. Complete the setup for the user.
@@ -58,7 +66,7 @@ You can also include an accessible URL for a single performance.
 **Identify instruments**
 
 ```text
-$score-weaver Identify the instruments and create JSON, MIDI and a synchronized player for each part.
+$score-weaver Identify the instruments. Export JSON and MIDI for each separable part and make one synchronized player with a part selector.
 ```
 
 **Select a part**
@@ -73,6 +81,18 @@ $score-weaver Extract only the bass. Suggest positions in standard four-string t
 $score-weaver Keep the lead guitar and detect the other instruments. List any parts you cannot separate.
 ```
 
+## Review notes by ear
+
+```text
+$score-weaver Check single notes against the bass stem. Put pitch disagreements first in a listening queue. Export the ensemble MIDI using any supplied performance beats.
+```
+
+1. **Check the timeline.** For two recordings of the same performance, ScoreWeaver can compare waveform samples, estimate an offset and flag possible edits or drift. Verify both ends before using an alternate stem.
+2. **Listen in context.** Choose an event, slow down the loop and compare synthesized tones for the written and estimated pitches. Optionally switch between the mix and a synchronized stem. Overtones, ringing strings and bleed can confuse pitch detection. Chords and drums skip this single-note check.
+3. **Save your decisions.** Mark a note as Keep, Recheck or Unsure. Export your notes before clearing browser data. The source score stays intact.
+
+Limit a part to confirmed playing intervals when you know where it rests. Relax or disable quiet filtering if soft notes disappear. A complete beat map drives the MIDI tempo changes. With incomplete timing data, the export preserves onset times in seconds. See [commands and options](score-weaver/references/commands.md#verify-and-preview).
+
 ## Output files
 
 | File | Purpose |
@@ -81,7 +101,11 @@ $score-weaver Keep the lead guitar and detect the other instruments. List any pa
 | `<part>/part.json` | Instrument, source and event count |
 | `<part>/score.json` | Events with start times and durations in seconds for further editing |
 | `<part>/preview.mid` | MIDI preview when events are available |
-| `index.html` | Optional local player with speed control, seeking, A/B looping and part filtering |
+| `index.html` | Optional synchronized player with speed control, section jumps, A/B loops, part selection and a fretboard for supported parts |
+| `performance.mid` | Optional ensemble or single-part MIDI export with a name you choose |
+| `<part>-review.html` | Optional listening queue with local annotations and export |
+| `<part>-review.json` | Event IDs, timings, review categories and available pitch evidence |
+| `score-review.json` | Decisions and notes exported from the queue, keyed to the score hash |
 
 > [!NOTE]
 > Automatic transcriptions are drafts. Detection does not guarantee separation. Two guitars may share a track. Drum estimates use frequency bands, and string positions are suggestions. Filtering the displayed parts leaves the audio mix unchanged. See [notation conventions](score-weaver/references/parts.md).
@@ -120,13 +144,16 @@ Use the Python interpreter reported by the installer and run these checks at the
 
 ```sh
 python -B tests/setup_test.py
+python -B tests/performance_test.py
 python -B tests/regress.py score-weaver
 python -B tests/smoke.py score-weaver
 ```
 
-On Windows x64, v1.2.0 passed 12 installation tests and 27 regression tests. The end-to-end test covers URL intake, model inference, source separation, MIDI and player generation. It does not measure transcription accuracy.
+[Clean installation tests](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml) run on Windows x64 and Apple Silicon Macs. The suite includes 12 installation checks, 15 audio and review tests and 27 regression checks. The end-to-end example covers local and URL input, CPU separation, MIDI, the player and the listening queue. Real performances still need a listening pass.
 
 ## License and privacy
+
+A listening queue can include waveform data, filenames or local audio references. The `--media` option copies the recording into the output folder. Check audio, scores and exported notes before sharing. Obtain permission before recording system audio, which can include other apps.
 
 ScoreWeaver’s own code and documentation use the [MIT License](LICENSE). Copyright PicoQuasar. Keep the copyright and permission notices when distributing copies or substantial portions.
 

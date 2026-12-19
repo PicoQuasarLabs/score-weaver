@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>多声部扒谱</strong> · Codex Skill · v1.2.0<br>
-  把演奏录音或视频整理成分声部的时间轴、MIDI 和可跟练的网页。
+  <strong>多声部扒谱</strong> · Codex Skill · v1.3.0<br>
+  从演奏录音或视频生成分谱、合奏 MIDI 和同步跟练页。
 </p>
 
 <p align="center">
@@ -16,18 +16,21 @@
 <p align="center">
   <a href="#把仓库链接发给-codex">安装</a> ·
   <a href="#第一次使用">示例</a> ·
+  <a href="#逐音复听">复听</a> ·
   <a href="#结果怎么看">输出</a> ·
   <a href="#平台与独立部署">平台</a> ·
   <a href="#许可与隐私">许可</a>
 </p>
 
-可以指定乐器，也可以让 Codex 自动识别。保留实际演奏时间，便于后续校谱、编曲和教学。
+指定想听的乐器，或让 Codex 识别多个声部。在复听页选择音符，对照录音试听，再把校订结果用于编曲或教学。
 
 <p align="center">
   <img src="docs/assets/score-weaver.gif" width="932" alt="六线谱随播放滚动，指板用亮绿色标出当前落指，用青色预告下一音">
   <br>
   <em>这段原创乐句共两小节，速度为 96 BPM。定制的 ScoreWeaver 播放器会随六线谱滚动，在指板上预告下一音。</em>
 </p>
+
+**v1.3.0 新增**　[逐音复听](#逐音复听) · 多版本校时 · 弱信号过滤 · 随拍点变速的合奏 MIDI　[版本说明](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.3.0)
 
 ## 把仓库链接发给 Codex
 
@@ -37,12 +40,17 @@
 请安装并配置 https://github.com/PicoQuasarLabs/score-weaver
 ```
 
+已经安装过的用户可以直接要求升级。安装器会先备份可识别的旧版，并复用兼容的本地环境。
+
+```text
+请把 https://github.com/PicoQuasarLabs/score-weaver 升级到 v1.3.0，检查安装和模型是否就绪。
+```
+
 <details>
-<summary>安装细节与升级</summary>
+<summary>安装细节</summary>
 
 - 安装器使用独立的 Python 3.11 环境，配置 CPU 分轨、乐器识别、MIDI、网址导入与 FFmpeg。模型按 SHA-256 校验。首次下载较大，请预留数 GB 空间。Codex 可能按本机权限设置请求授权。
 - 完整环境安装成功时，`core`、`split` 和 `url` 都是 `true`。完整预下载还会返回 `models_checked: true`。在下一轮输入 `$score-weaver`，若技能列表未刷新可新开会话。
-- 已装旧版时，向 Codex 说明需要升级。安装器备份已识别的旧版本，再替换技能。重复安装相同版本会复用已有副本。
 - 下载模型或访问视频平台需要对应的网络和权限。
 
 **给 Codex 的安装入口** · 读取 [AGENTS.md](AGENTS.md)，获取本仓库，在根目录运行 `python -B install.py --models`，核对返回的技能路径和三项能力。只复制 `score-weaver/` 时，继续执行该目录的 `scripts/bootstrap.py --models`。不要把安装流程交给用户手动完成。
@@ -58,7 +66,7 @@
 **自动识别**
 
 ```text
-$score-weaver 自动识别这段演奏，给每个声部生成 JSON、MIDI 和同步播放器。
+$score-weaver 自动识别乐器，为能分离的声部生成 JSON 和 MIDI，再做一个可以切换声部的同步跟练页。
 ```
 
 **指定声部**
@@ -73,6 +81,18 @@ $score-weaver 只提取贝斯，按四弦标准调弦标出建议弦品，标记
 $score-weaver 保留主音吉他，再自动补充其他乐器。把无法区分的声部单独列出。
 ```
 
+## 逐音复听
+
+```text
+$score-weaver 对照贝斯分轨核对单音，优先列出音高存疑的地方。生成中文复听页和合奏 MIDI，保留已有的现场拍点。
+```
+
+1. **确认时间轴。** 如果两份录音来自同一次演出，ScoreWeaver 可以比较多个片段的波形，估计时间差并标记剪辑或漂移。先核对首尾，再导入分轨。
+2. **听有疑点的音。** 在复听页选择一个事件，减速循环附近的录音，分别试听谱面音高与分轨估计音高。可以把分轨作为第二条试听音轨。泛音、余响和串音会影响估计，和弦和鼓点不做单音比较。
+3. **保存判断。** 标记“保留”“需再听”或“存疑”，写下建议按法，再导出复核记录。清除浏览器数据前请先导出。原始分谱会保持不变。
+
+确认休止段后，可以限定每轨的演奏区间。轻奏被过滤时，可放宽门限或关闭过滤。合奏 MIDI 在拍点完整时跟随现场速度，拍点不完整时按秒保留起音。详见[命令与参数](score-weaver/references/commands.md#verify-and-preview)。
+
 ## 结果怎么看
 
 | 文件 | 用途 |
@@ -81,7 +101,11 @@ $score-weaver 保留主音吉他，再自动补充其他乐器。把无法区分
 | `<声部>/part.json` | 乐器、来源和事件数量 |
 | `<声部>/score.json` | 带起始秒数和时值的事件，可交给其他工具校订 |
 | `<声部>/preview.mid` | 有可用事件时生成的 MIDI 预览 |
-| `index.html` | 按需生成的本地播放器，支持变速、定位、A/B 循环和筛选谱面 |
+| `index.html` | 可选的跟练页，支持变速、段落跳转、A/B 循环、声部筛选和适用声部的指板 |
+| `performance.mid` | 可选的合奏或指定声部 MIDI，文件名可自定 |
+| `<声部>-review.html` | 可选的逐音复听页，支持本地笔记与导出 |
+| `<声部>-review.json` | 事件编号、时间、复核类别及可用的音高证据 |
+| `score-review.json` | 从复听页导出的标记、笔记和对应分谱的校验值 |
 
 > [!NOTE]
 > 自动结果是初稿。识别出乐器不保证能分离它。两把吉他混在一起时可能无法分开，鼓声按频带估计，弦品属于建议。筛选谱面不会改变原声混音。详见[声部与记谱约定](score-weaver/references/parts.md)。
@@ -120,13 +144,16 @@ python -B install.py --check
 
 ```sh
 python -B tests/setup_test.py
+python -B tests/performance_test.py
 python -B tests/regress.py score-weaver
 python -B tests/smoke.py score-weaver
 ```
 
-v1.2.0 在 Windows x64 上通过 12 项安装测试和 27 项回归测试。端到端检查覆盖 URL 导入、模型推理、分轨、MIDI 及播放器生成，未测量逐音准确率。
+[全新环境测试](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml)在 Windows x64 和 Apple 芯片 Mac 上运行。测试包含 12 项安装检查、15 项音频与复核测试和 27 项回归检查。端到端样例验证本地文件、网址读取、CPU 分轨、MIDI、播放器和复听页。真实演奏的逐音准确度仍需听辨。
 
 ## 许可与隐私
+
+复听页可能包含波形、源文件名或音频引用。使用 `--media` 会把录音复制进结果目录。分享前请检查媒体、分谱和导出的复听笔记。系统录音可能收录其他应用的声音，开始前应取得明确许可。
 
 ScoreWeaver 自有代码与文档采用 [MIT License](LICENSE)，版权署名 PicoQuasar。分发副本或实质性部分时请保留版权及许可声明。
 

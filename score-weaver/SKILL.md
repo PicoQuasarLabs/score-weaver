@@ -2,7 +2,7 @@
 name: score-weaver
 description: Transcribe musical performances from user-provided audio, video, or URLs. Detect instruments, separate requested parts and export timed scores, MIDI, optional synchronized playback or TAB. Also use for ScoreWeaver setup, dependency repair and diagnostics. 适用于自动识别乐器、多声部扒谱、分谱和同步看谱。For speech transcription or music recommendations, use other workflows.
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
   hosts: "codex"
 ---
 
@@ -32,11 +32,11 @@ Use a shell, FFmpeg and an isolated Python runtime (3.11 tested). On a new machi
 
 ## Execute
 
-1. Work in a fresh job directory outside this skill. Read [commands](references/commands.md) for setup and the chosen mode. Use available equivalent tools if a dependency is unavailable. Keep large matrices, diagnostic images and logs in job files. Report compact findings.
-2. Start from a readable source or use the URL intake helper. Distinguish successful playback, metadata retrieval and actual decoded audio. Keep the requested URL and the analyzed version distinct. Use alternate performances only if authorized. Never expose private URLs, signed parameters or browser sessions in the deliverable.
+1. Work in a fresh job directory outside this skill. Read [commands](references/commands.md) for setup and the chosen mode. Use available equivalent tools if a dependency is unavailable. Keep matrices, images and logs in job files. Report compact counts and suspect time ranges. Save the source map, stems and beat grid once. Reuse them on subsequent passes when alignment and inputs are unchanged.
+2. Start from a readable source or use the URL intake helper. Distinguish successful playback, metadata retrieval and actual decoded audio. Keep the requested URL and the analyzed version distinct. Confirm an alternate source is authorized and matches the requested performance. Ask before system audio capture because other apps may be audible. Never request passwords or exported sessions. Never expose private URLs, signed parameters or browser sessions in the deliverable.
 3. Prefer provided isolated stems. Otherwise separate supported instruments, or use solo analysis only for genuinely isolated recordings. When two players share a stem, retain an unresolved entry for each until distinguishable. A quiet or missing part is a legitimate outcome.
-4. Preserve actual seconds and tempo changes. For excerpts keep source offset and any edit map. Compare early, middle and late attacks before combining sources. Check a representative difficult passage before scaling. Use [part conventions](references/parts.md) for pitch, percussion, tablature and specialist notation. Treat automatic events as drafts. Use audio, video and musical constraints to correct errors when accuracy is requested.
-5. Run scripts/verify.py on the final bundle. Recheck after edits. For synchronized playback use scripts/player.py and test start, seek, speed and loop. For requested engraved or other formats use appropriate available renderers and validate outputs. Keep format-specific limitations explicit.
+4. Preserve actual seconds and tempo changes. For excerpts keep source offset and any edit map. For multiple versions run scripts/align_audio.py, then compare early, middle and late attacks and check for unmatched edges or cuts. Check a representative difficult passage before scaling. Use [part conventions](references/parts.md) for pitch, percussion, tablature and specialist notation. Treat automatic events as drafts. Use audio, video and musical constraints to correct errors when accuracy is requested.
+5. Check the quiet filter against soft entrances and confirmed rests. Use --active for verified intervals only. Run scripts/verify.py with --review on the final bundle. Recheck after edits. For detailed listening, scripts/review.py can compare single notes against an isolated stem and produce a local review queue. Use its compact summary before inspecting individual flagged events. For a combined MIDI or a TAB performance with a supplied beat map use scripts/render_midi.py. For synchronized playback use scripts/player.py and test start, seek, speed and loop. For requested engraved or other formats use appropriate available renderers and validate outputs. Keep format-specific limitations explicit.
 6. Deliver the requested resources, usually a bundle containing ensemble.json and one directory per part. Summarize source, processed range, which tracks are imported, drafted, reviewed or unresolved, and any limitations. Separate timing checks from musical accuracy. No private model caches or original media in public shares.
 
 ## Parallel work (optional)

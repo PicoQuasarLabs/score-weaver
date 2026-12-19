@@ -56,9 +56,16 @@ with tempfile.TemporaryDirectory(prefix="ScoreWeaver 测试 ") as folder:
     print("PASS: CPU separation")
     bundle = root/"score"
     run("arrange",recording,bundle,"--part","melody=piano","--solo")
-    run("verify",bundle)
+    run("verify",bundle,"--review")
+    run("render_midi",bundle,root/"ensemble.mid")
+    assert (root/"ensemble.mid").read_bytes().startswith(b"MThd")
     run("player",bundle,"--media",recording)
     assert (bundle/"melody/preview.mid").read_bytes().startswith(b"MThd")
     assert (bundle/"index.html").is_file()
+    run("review",bundle,"--part","melody","--stem",recording,"--reference","reference.wav","--tone-bank")
+    assert (bundle/"melody-review-tones.wav").stat().st_size>1000
+    assert (bundle/"melody-review.html").is_file()
+    review=json.loads((bundle/"melody-review.json").read_text("utf8"))
+    assert review["counts"].get("match",0)>=4
     assert json.loads((bundle/"ensemble.json").read_text("utf8"))["parts"][0]["events"]>0
     print("PASS: local and URL input, detection, MIDI, verification and player.")
