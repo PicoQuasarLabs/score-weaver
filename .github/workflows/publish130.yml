@@ -1,0 +1,98 @@
+name: Publish verified ScoreWeaver v1.3.0
+on:
+  push:
+    branches: [publish/v1.3.0]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    if: github.repository == 'PicoQuasarLabs/score-weaver' && github.actor == 'PicoQuasarLabs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_REPO: PicoQuasarLabs/score-weaver
+      REVISION: 5d06640a6e20fc43b62acfd3c712cb51309caad6
+      ARCHIVE: ScoreWeaver-v1.3.0-skill.zip
+    steps:
+      - name: Rebuild the reviewed skill from the tagged Git tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --depth=1 https://github.com/PicoQuasarLabs/score-weaver.git refs/tags/v1.3.0
+          test "$(git rev-parse FETCH_HEAD)" = "$REVISION"
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "f8ae3e7a8c34232d1e7678b3510e88eac134bec8"
+          python3 - <<'PY'
+          import os
+          from subprocess import check_output
+          from zipfile import ZipFile, ZipInfo, ZIP_STORED
+          names = check_output(['git','ls-tree','-r','--name-only','FETCH_HEAD','--','score-weaver/']).decode().splitlines()
+          assert len(names) == 24
+          with ZipFile(os.environ['ARCHIVE'],'x') as z:
+              for name in sorted(names):
+                  data = check_output(['git','cat-file','blob','FETCH_HEAD:'+name])
+                  info = ZipInfo(name)
+                  info.create_system = 0
+                  z.writestr(info,data,compress_type=ZIP_STORED)
+          PY
+          echo "2471a7a1d010ae26ce69bf344969beea4391ce532d4b8b61c3bbf7c92da1d810  $ARCHIVE" | sha256sum -c -
+      - name: Check both successful runs and publish the verified asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run_id in 50488887779 50489250660; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$run_id" --jq '.head_sha + " " + .conclusion')" = "$REVISION success"
+          done
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$REVISION"
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v1.3.0" --jq .object.sha)" = "$REVISION"
+          cat > notes.md <<'NOTES'
+          ## ScoreWeaver 1.3.0
+
+          Review uncertain notes in context, line up two recordings of the same performance and export a single MIDI file for the ensemble.
+
+          ### Install or upgrade with Codex
+
+          ```text
+          Install and set up https://github.com/PicoQuasarLabs/score-weaver at v1.3.0. Upgrade my existing copy if present.
+          ```
+
+          Use Windows x64 or an Apple Silicon Mac with native arm64 Python. The installer checks the isolated runtime and backs up recognized installations. The attached ZIP is optional.
+
+          ### What changed
+
+          - Loop a short passage, compare the written pitch with an estimate from an isolated stem and export your decisions as JSON. Review notes stay separate from the source score.
+          - Compare the timing of two recordings. The alignment report flags possible edits, missing sections and unstable offsets.
+          - Filter quiet onsets, limit a part to confirmed playing intervals and inspect a compact review summary.
+          - Export type 1 MIDI for one part or the ensemble. Complete beat maps preserve tempo changes. With a partial grid, the export keeps the original onset times in seconds.
+          - Jump between sections and follow supported string positions on the fretboard. Media intake now tests that the first audio sample decodes and keeps tool errors out of the user-facing message.
+
+          ## 简体中文
+
+          ```text
+          请安装并配置 https://github.com/PicoQuasarLabs/score-weaver 的 v1.3.0 版本。已有旧版时请升级并检查模型。
+          ```
+
+          - **逐音复听**　减速循环短句，对比谱面音高与分轨估计音高。可标记疑点、记录判断并导出 JSON，原谱保持不变。
+          - **现场校时**　比较同一次演出的两份录音，找出时差，提示剪辑、片段缺失或漂移。
+          - **整理分谱**　可调整弱信号过滤、指定演奏区间，在摘要中查看疑点密集的片段。
+          - **合奏 MIDI**　可按声部或整体导出。实测拍点完整时保留速度变化，拍点不全时保留原始起音时间。
+          - **跟练与导入**　增加段落跳转与适用声部的指板显示。导入时验证音频能否解码，出错时避免回显工具中的敏感信息。
+
+          [English guide](https://github.com/PicoQuasarLabs/score-weaver/blob/v1.3.0/README.md) · [中文指南](https://github.com/PicoQuasarLabs/score-weaver/blob/v1.3.0/README.zh-CN.md) · [Commands](https://github.com/PicoQuasarLabs/score-weaver/blob/v1.3.0/score-weaver/references/commands.md) · [Changes since v1.2.0](https://github.com/PicoQuasarLabs/score-weaver/compare/v1.2.0...v1.3.0)
+
+          [Clean installation checks](https://github.com/PicoQuasarLabs/score-weaver/actions/runs/50489250660) passed on Windows x64 and macOS arm64. Each platform ran 54 checks and a synthetic end-to-end example. Generated scores and pitch suggestions need review by ear.
+
+          Windows x64 与 macOS arm64 均通过 54 项检查及合成音频端到端测试。自动分谱和音高提示仍需听辨。安装包不含演出素材、个人复核记录或模型权重。
+
+          MIT covers ScoreWeaver code. Third-party software and model licenses apply separately.
+
+          **ScoreWeaver-v1.3.0-skill.zip** · SHA-256
+
+          ```text
+          2471a7a1d010ae26ce69bf344969beea4391ce532d4b8b61c3bbf7c92da1d810
+          ```
+          NOTES
+          gh release create v1.3.0 "$ARCHIVE" --repo "$GH_REPO" --verify-tag --latest --title 'ScoreWeaver v1.3.0 · Note review and ensemble MIDI / 逐音复听与合奏 MIDI' --notes-file notes.md
