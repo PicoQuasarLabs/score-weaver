@@ -1,0 +1,73 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScoreWeaver · 声部同步谱</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101412;color:#edf2ec;font:15px system-ui,sans-serif;color-scheme:dark}main{max-width:1200px;margin:auto;padding:18px 3vw}header,.bar,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:clamp(20px,3vw,34px);margin:5px 0;letter-spacing:-.03em;overflow-wrap:anywhere}small{color:#b7c1bd}b{font-size:12px;letter-spacing:.15em;color:#ccfc6b}button,label,select{cursor:pointer;border:1px solid #405048;background:#202a24;padding:8px 12px;color:#f6f9f1;border-radius:8px;font:inherit}button:hover,label:hover{border-color:#ccfc6b}#play{color:#121913;background:#ccfc6b;font-weight:700;min-width:78px}section{display:grid;grid-template-columns: minmax(245px,35%) 1fr;align-items:center;gap:24px;margin:18px 0}video{background:#050805;width:100%;max-height:235px;aspect-ratio:16/9;border-radius:12px}.row{justify-content:space-between;font:15px monospace}input{width:100%;margin:15px 0;accent-color:#ccfc6b}#msg{color:#f4cb85;min-height:20px;margin:8px 0}.track{background:#18201b;border:1px solid #303c34;border-radius:12px;margin:10px 0;overflow:hidden}.track div{padding:10px 14px;border-bottom:1px solid #303c34;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.track strong{color:var(--c)}canvas{display:block;width:100%;height:150px;cursor:crosshair;touch-action:pan-y}footer{font-size:13px;color:#acb9af;line-height:1.7}@media(max-width:710px){section{display:block}video{max-height:170px;margin-bottom:10px}.bar{gap:6px}button,select,label{font-size:13px;padding:8px}canvas{height:132px}}
+</style>
+<main><header><div><b>●　ScoreWeaver / 同步谱</b><h1 id="title"></h1></div><label>选择本地音视频<input id="file" type="file" accept="video/*,audio/*" hidden></label></header>
+<section><video id="media" playsinline preload="metadata" controls></video><div>
+<div class="row"><span id="clock"></span><select id="track" aria-label="显示声部"><option value="">全部声部</option></select></div>
+<input id="seek" type="range" value="0" min="0" step=".001" aria-label="时间轴">
+<div class="bar"><button id="play">播放</button><select aria-label="速度" id="rate"><option>0.5</option><option>0.65</option><option>0.75</option><option selected>1</option><option>1.25</option></select>×<button id="a">设 A</button><button id="b">设 B</button><button id="reset">清除循环</button></div>
+<div id="msg" role="status"></div><small>点击谱面定位　·　空格播放或暂停　·　声部筛选仅改变显示</small></div></section>
+<div id="lanes"></div><footer>竖线为当前时间。弦品建议用「弦号/品位」标出，TAB 从上到下为一弦到六弦。低、中、高为打击乐频带。初稿需复核，星号表示原谱中的推测。</footer></main>
+<script>
+const data=__SCORE_DATA__, $=id=>document.getElementById(id),v=$('media'),end=data.duration,off=data.offset;
+const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0'),clamp=t=>Math.min(end,Math.max(0,t)),pitch=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1);
+let A=null,B=null,pos=0,url='',ready=false;
+$('title').textContent=data.title;document.title='ScoreWeaver · '+data.title;$('seek').max=end;
+function say(s){$('msg').textContent=s}
+function go(t){pos=clamp(t);if(ready)v.currentTime=pos+off;draw()}
+function openFile(src){ready=false;v.src=src;v.load()}
+v.onloadedmetadata=()=>{ready=true;v.playbackRate=+$('rate').value;go(pos);say(Math.abs(v.duration-off-end)>.25?'请核对所选音视频的时间范围':'')};
+v.onerror=()=>say('媒体无法播放，请重新选择本地文件');
+$('file').onchange=e=>{if(e.target.files.length){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(e.target.files[0]);openFile(url)}};
+if(data.source)openFile(data.source);else say('请选择与谱面相同版本的本地录音或视频');
+function toggle(){if(!ready){$('file').click();return}if(v.paused){if(pos>=end-.01)go(A??0);v.play().catch(()=>say('请使用媒体播放键'))}else v.pause()}
+$('play').onclick=toggle;v.onplay=()=>{$('play').textContent='暂停';tick()};v.onpause=()=>{$('play').textContent='播放';draw()};
+$('seek').oninput=e=>go(+e.target.value);$('rate').onchange=e=>v.playbackRate=+e.target.value;
+$('a').onclick=()=>{A=pos;B=null;say('A　'+fmt(A))};$('b').onclick=()=>{if(A===null||pos-A<.2)return say('请先设置更早的 A 点');B=pos;say('循环　'+fmt(A)+' – '+fmt(B));go(A)};
+$('reset').onclick=()=>{A=B=null;say('')};
+document.onkeydown=e=>{if(e.code==='Space'&&!['BUTTON','INPUT','VIDEO','SELECT'].includes(e.target.tagName)){e.preventDefault();toggle()}};
+const lanes=data.tracks.map((r,i)=>{
+ const div=document.createElement('div'),head=document.createElement('div'),name=document.createElement('strong'),hint=document.createElement('small'),c=document.createElement('canvas'),color=['#cbfa73','#7edbd5','#ffbc85','#d7b2ff'][i%4];
+ const localName=({bass:'贝斯',electricguitar:'电吉他',drums:'鼓',voice:'人声',guitar:'吉他',piano:'钢琴',violin:'小提琴',flute:'长笛',acousticguitar:'原声吉他'})[r.instrument]||r.instrument;
+ div.className='track';div.style.setProperty('--c',color);name.textContent=r.id===r.instrument?localName:r.id+' · '+localName;
+ hint.textContent=({draft:'自动初稿',imported:'导入谱'}[r.status]||r.status)+'　'+({tab:'TAB',percussion:'频带起音',pitched:'音高'}[r.kind]||r.kind);
+ head.append(name,hint);div.append(head,c);$('lanes').append(div);$('track').add(new Option(name.textContent,r.id));
+ const keys=r.events.map(e=>e[2]),lo=keys.reduce((a,b)=>Math.min(a,b),128),hi=keys.reduce((a,b)=>Math.max(a,b),0);
+ const span=w=>Math.min(8,w/170);
+ c.onclick=e=>go(pos+(e.offsetX/c.clientWidth-.24)*span(c.clientWidth));
+ function paint(){
+ if(div.hidden)return;
+ const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio,2),ctx=c.getContext('2d');
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ const scale=w/span(w),cursor=w*.24,left=pos-cursor/scale,right=left+span(w),X=t=>cursor+(t-pos)*scale;
+ const tab=r.kind==='tab',kit=r.kind==='percussion',Y=n=>tab?15+(n-1)*(h-30)/5:kit?({36:.8,38:.5,42:.2}[n]||.5)*h:hi===lo?h/2:13+(hi-n)/(hi-lo)*(h-26);
+ ctx.font='11px monospace';ctx.fillStyle='#56635a';
+ for(let n=Math.ceil(left);n<=right;n++){ctx.fillRect(X(n),0,1,h);if(n>=0)ctx.fillText(n+'s',X(n)+4,h-2)}
+ ctx.fillStyle='#425047';if(tab||kit)for(const n of tab?[1,2,3,4,5,6]:[36,38,42])ctx.fillRect(0,Y(n),w,1);
+ const lastLabel=new Map();
+ for(const [t,dur,n,s,q] of r.events){
+ if(t>right)break;if(t+dur<left-.2)continue;
+ const on=pos>=t&&pos<t+dur,y=Y(n),x=X(t),txt=tab?s+(q?'*':''):kit?({36:'低',38:'中',42:'高'}[n]||'·'):s||pitch(n);
+ ctx.globalAlpha=t+dur<pos?.53:1;ctx.fillStyle=on?'#fff':color;
+ if(kit){ctx.beginPath();ctx.arc(x,y,on?6:3.5,0,Math.PI*2);ctx.fill();continue}
+ ctx.fillRect(x,y-4,Math.max(3,dur*scale-2),8);
+ ctx.font='bold 12px monospace';const tw=ctx.measureText(txt).width;
+ if(!on&&x<(lastLabel.get(n)??-99))continue;lastLabel.set(n,x+tw+3);
+ ctx.fillStyle=on?'#fff':'#18201b';ctx.fillRect(x-1,y-7,tw+3,14);ctx.fillStyle=on?'#071008':color;ctx.fillText(txt,x,y+4)
+ }
+ ctx.globalAlpha=1;
+ if(kit){ctx.font='12px system-ui';for(const [level,key] of [['高',42],['中',38],['低',36]]){ctx.fillStyle='#18201b';ctx.fillRect(0,Y(key)-10,24,20);ctx.fillStyle=color;ctx.fillText(level,5,Y(key)+4)}}
+ ctx.fillStyle='#ffffff90';ctx.fillRect(cursor,0,1.5,h);
+ for(let t of [A,B])if(t!==null){ctx.fillStyle='#ffc269';ctx.fillRect(X(t),0,2,h)}
+ }
+ return {paint,div,id:r.id}
+});
+function draw(){$('clock').textContent=fmt(pos)+' / '+fmt(end);$('seek').value=pos;for(const l of lanes)l.paint()}
+$('track').onchange=e=>{for(let l of lanes)l.div.hidden=!!e.target.value&&l.id!==e.target.value;draw()};
+function sync(){if(!ready)return;pos=clamp(v.currentTime-off);if(B!==null&&pos>=B&&!v.paused){go(A);return}if(!v.paused&&(pos>=end||v.currentTime<off-.02)){v.pause();go(pos)}draw()}
+function tick(){sync();if(!v.paused)requestAnimationFrame(tick)}
+v.onseeked=sync;v.onended=()=>{if(B!==null){go(A);v.play()}else sync()};window.onresize=draw;draw();
+</script></html>

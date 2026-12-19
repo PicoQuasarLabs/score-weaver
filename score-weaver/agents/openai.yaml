@@ -1,0 +1,4 @@
+interface:
+  display_name: "ScoreWeaver"
+  short_description: "从视频或音频识别乐器，按指定或自动选择的声部生成同步乐谱与 MIDI"
+  default_prompt: "使用 $score-weaver 识别这段录音里的乐器，分别生成带时间轴的声部资源，标出待复核的位置。"
