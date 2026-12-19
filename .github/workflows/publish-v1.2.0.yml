@@ -25,7 +25,9 @@ jobs:
           with ZipFile('ScoreWeaver-v1.2.0-skill.zip','w') as z:
               for name in sorted(names):
                   data = check_output(['git','cat-file','blob','FETCH_HEAD:'+name])
-                  z.writestr(ZipInfo(name),data,compress_type=ZIP_DEFLATED)
+                  info = ZipInfo(name)
+                  info.create_system = 0  # Match the audited ZIP metadata on Windows.
+                  z.writestr(info,data,compress_type=ZIP_DEFLATED)
           PY
           echo "6c51df702a0621ace4ed06c62cd19c20f6d874d763987464afb886de053908de  ScoreWeaver-v1.2.0-skill.zip" | sha256sum -c -
       - name: Publish the existing tag
