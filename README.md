@@ -1,93 +1,116 @@
-# ScoreWeaver · 多声部扒谱
+<h1 align="center">ScoreWeaver</h1>
 
-PicoQuasar Labs · 作者 PicoQuasar
+<p align="center">
+  <a href="README.zh-CN.md" lang="zh-Hans">简体中文</a> · <strong>English</strong>
+</p>
 
-**Codex Skill · v1.2.0**　把演奏录音或视频整理成分声部的时间轴、MIDI 和可跟练的网页。可以指定乐器，也可以让 Codex 自动识别。保留实际演奏时间，便于后续校谱、编曲和教学。
+<p align="center">
+  <strong>Multi-part scores</strong> · Codex Skill · v1.2.0<br>
+  Turn a recording or video into time-aligned parts, MIDI files and a practice player.
+</p>
 
-ScoreWeaver is a Codex skill for drafting time-aligned scores from performances. Pick a part, detect instruments, or combine both. See [installation](score-weaver/references/hosts.md) and [runtime setup](score-weaver/references/commands.md).
+<p align="center">
+  <a href="https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml"><img alt="Clean installation" src="https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml/badge.svg?branch=main"></a>
+</p>
 
-## 把仓库链接发给 Codex
+<p align="center">
+  <a href="#install-with-codex">Install</a> ·
+  <a href="#first-transcription">Examples</a> ·
+  <a href="#output-files">Output</a> ·
+  <a href="#platforms-and-separate-setup">Platforms</a> ·
+  <a href="#license-and-privacy">License</a>
+</p>
 
-在能访问网络和本机终端的 Codex 会话中，发送这一行即可。无需自己下载 ZIP、解压或选择 Python 环境。
+Select instruments or let Codex identify them. Keep the timing of the performance for editing, arranging and teaching.
 
-```text
-请安装并配置 https://github.com/PicoQuasarLabs/score-weaver
-```
+## Install with Codex
 
-**Install with Codex** · Send `Install and set up https://github.com/PicoQuasarLabs/score-weaver` to Codex. If you already asked to install a skill, just send the repository URL. A bare link in an unrelated chat can prompt a question about your intent.
-
-**给 Codex 的安装入口** · 读取 [AGENTS.md](AGENTS.md)，获取本仓库，在根目录运行 `python -B install.py --models`，核对返回的技能路径和三项能力。只复制 `score-weaver/` 时，继续执行该目录的 `scripts/bootstrap.py --models`。不要把安装流程交给用户手动完成。
-
-- 安装器使用独立的 Python 3.11 环境，配置 CPU 分轨、乐器识别、MIDI、网址导入与 FFmpeg。模型按 SHA-256 校验。首次下载较大，请预留数 GB 空间。Codex 可能按本机权限设置请求授权。
-- 完整环境安装成功时，`core`、`split` 和 `url` 都是 `true`。完整预下载还会返回 `models_checked: true`。在下一轮输入 `$score-weaver`，若技能列表未刷新可新开会话。
-- 已装旧版时，向 Codex 说明需要升级。安装器备份已识别的旧版本，再替换技能。重复安装相同版本会复用已有副本。
-- 下载模型或访问视频平台需要对应的网络和权限。
-
-## 平台与独立部署
-
-| 平台 | 自动配置 | 音频输入 |
-| --- | --- | --- |
-| Windows x64 | Python 3.11、FFmpeg、CPU 分轨 | 混音、独奏或已有分轨 |
-| macOS 14+ · Apple Silicon | 使用原生 arm64 Python 和 CPU 分轨 | 混音、独奏或已有分轨 |
-
-仅支持 M 系列 Mac，使用原生 arm64 终端。缺少 FFmpeg 时，Codex 可在获得授权后加上 --allow-brew，调用已有的 Homebrew 安装原生 FFmpeg。不会自动安装 Homebrew。
-
-代码复制和环境配置可以单独执行。已有技能时，在技能目录运行 `python3 -B scripts/bootstrap.py --models` 即可准备环境，Windows 可用 `python`。只部署技能文件时，在仓库根目录运行 `python -B score-weaver/scripts/install_skill.py --target codex`。两种方式都不需要把环境提交到仓库。
-
-## 第一次使用
-
-安装完成后，在下一轮附上一段有权处理的录音，试试下面的请求。首次使用建议从 10 至 30 秒开始。
-
-也可以把可访问的单个作品网址写进请求。
+Send this line to Codex in a session with network and local terminal access. Codex can handle the download and Python setup. If you already asked to install a skill, you can send just the URL. In a new conversation, include the installation request.
 
 ```text
-$score-weaver 自动识别这段演奏，给每个声部生成 JSON、MIDI 和同步播放器。
-$score-weaver 只提取贝斯，按四弦标准调弦标出建议弦品，标记待复核位置。
-$score-weaver 保留主音吉他，再自动补充其他乐器。把无法区分的声部单独列出。
+Install and set up https://github.com/PicoQuasarLabs/score-weaver
 ```
 
 <details>
-<summary>手动安装、升级与诊断 · Advanced setup</summary>
+<summary>Installation details and upgrades</summary>
 
-在仓库根目录运行以下命令。如果 Windows x64 没有 Python 或 uv，可在 PowerShell 中运行 `& .\install.ps1`，它会下载并核对专用 uv 的哈希。其他情况可用 Python 3.10+ 和 pip，或已有的 uv。安装器不改全局 Python 包、系统 PATH 或 Codex 权限。
+- The installer prepares a separate Python 3.11 environment for CPU source separation, instrument detection, MIDI, URL intake and FFmpeg. It verifies model files with SHA-256. Leave several GB free for the first download. Codex may request permission.
+- A complete runtime reports `true` for `core`, `split` and `url`. Preloading the models also returns `models_checked: true`. Use `$score-weaver` on the next turn. Open a new session if the skill list has not refreshed.
+- To upgrade, tell Codex explicitly. The installer backs up a recognized earlier copy before replacing it and reuses an identical installation.
+- Downloading models and accessing media sites requires a network connection and appropriate permissions.
+
+**For Codex** · Read [AGENTS.md](AGENTS.md), fetch the repository and run `python -B install.py --models` at the root. Check the skill path and all three capabilities. If you copied only `score-weaver/`, run `scripts/bootstrap.py --models` from that directory. Complete the setup for the user.
+
+</details>
+
+## First transcription
+
+On the next turn, attach a recording you have permission to process. Try a 10 to 30 second excerpt first.
+
+You can also include an accessible URL for a single performance.
+
+**Identify instruments**
+
+```text
+$score-weaver Identify the instruments and create JSON, MIDI and a synchronized player for each part.
+```
+
+**Select a part**
+
+```text
+$score-weaver Extract only the bass. Suggest positions in standard four-string tuning and mark notes to review.
+```
+
+**Combine both**
+
+```text
+$score-weaver Keep the lead guitar and detect the other instruments. List any parts you cannot separate.
+```
+
+## Output files
+
+| File | Purpose |
+| --- | --- |
+| `ensemble.json` | Part index, duration and processing status |
+| `<part>/part.json` | Instrument, source and event count |
+| `<part>/score.json` | Events with start times and durations in seconds for further editing |
+| `<part>/preview.mid` | MIDI preview when events are available |
+| `index.html` | Optional local player with speed control, seeking, A/B looping and part filtering |
+
+> [!NOTE]
+> Automatic transcriptions are drafts. Detection does not guarantee separation. Two guitars may share a track. Drum estimates use frequency bands, and string positions are suggestions. Filtering the displayed parts leaves the audio mix unchanged. See [notation conventions](score-weaver/references/parts.md).
+
+## Platforms and separate setup
+
+| Platform | Automatic setup | Audio input |
+| --- | --- | --- |
+| Windows x64 | Python 3.11, FFmpeg, CPU separation | Mix, solo or stems |
+| macOS 14+ · Apple Silicon | Native arm64 Python and CPU separation | Mix, solo or stems |
+
+Use a native arm64 terminal on an M-series Mac. Intel Macs are unsupported. If FFmpeg is missing, Codex can use `--allow-brew` with your approval to install it through an existing Homebrew installation. The installer does not install Homebrew.
+
+You can copy the skill and prepare the runtime separately. For an existing skill, run `python3 -B scripts/bootstrap.py --models` inside its directory. On Windows use `python`. To copy only the skill files, run `python -B score-weaver/scripts/install_skill.py --target codex` at the repository root. Keep the runtime out of version control.
+
+<details>
+<summary>Manual installation, upgrades and diagnostics</summary>
+
+Run these commands at the repository root. On Windows x64 without Python or uv, run `& .\install.ps1` in PowerShell. It downloads a dedicated copy of uv and checks its hash. Otherwise use Python 3.10+ with pip or an existing uv installation. The installer leaves global Python packages, system PATH and Codex permissions unchanged.
 
 ```sh
 python -B install.py --models
 python -B install.py --check
 ```
 
-- 只安装依赖并推迟模型下载可省略 `--models`。模型文件与媒体不在仓库中。
-- 仅有 uv 时用 `uv run --no-project --python 3.11 python -B install.py --models`。
-- 旧版升级使用 `python -B install.py --models --upgrade`。限制到特定项目可加 `--project <目录>`，与用户级安装二选一。
-- [技能目录与回退](score-weaver/references/hosts.md) · [运行环境和命令](score-weaver/references/commands.md) · [备用安装包](https://github.com/PicoQuasarLabs/score-weaver/releases/latest)
+- Omit `--models` to defer model downloads. This repository contains no model weights or recordings.
+- If only uv is available, use `uv run --no-project --python 3.11 python -B install.py --models`.
+- Use `python -B install.py --models --upgrade` to upgrade. Add `--project <directory>` for a project installation. Choose either user or project scope.
+- [Skill paths and rollback](score-weaver/references/hosts.md) · [Runtime and commands](score-weaver/references/commands.md) · [Release downloads](https://github.com/PicoQuasarLabs/score-weaver/releases/latest)
 
 </details>
 
-## 结果怎么看
+## Verification
 
-| 文件 | 用途 |
-| --- | --- |
-| `ensemble.json` | 声部索引、时长、处理状态 |
-| `<声部>/part.json` | 乐器、来源和事件数量 |
-| `<声部>/score.json` | 带起始秒数和时值的事件，可交给其他工具校订 |
-| `<声部>/preview.mid` | 有可用事件时生成的 MIDI 预览 |
-| `index.html` | 按需生成的本地播放器，支持变速、定位、A/B 循环和筛选谱面 |
-
-自动结果是初稿。识别出乐器不保证能分离它。两把吉他混在一起时可能无法分开，鼓声按频带估计，弦品属于建议。筛选谱面不会改变原声混音。详见[声部与记谱约定](score-weaver/references/parts.md)。
-
-## 许可与隐私
-
-ScoreWeaver 自有代码与文档采用 [MIT License](LICENSE)，版权署名 PicoQuasar。分发副本或实质性部分时请保留版权及许可声明。
-
-仅处理有权使用的素材。网址获取受网站访问权限及提取器支持限制。音频分析脚本在本机运行，获取媒体和下载模型需要联网。分享前检查生成目录中的音视频、文件名和来源信息。
-
-自动识别使用的 Discogs-EffNet 和 MTG Jamendo Instrument 模型由 MTG 提供。根据 [MTG 模型许可说明](https://essentia.upf.edu/models.html)，其模型采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)，商业用途请向权利人咨询授权。代码许可不覆盖模型权重。
-
-本项目不附带演出素材、模型权重或第三方运行环境。第三方软件和权重分别适用其自身许可，使用前请核对 [Essentia 模型](https://essentia.upf.edu/models.html)、[Basic Pitch](https://github.com/spotify/basic-pitch)、[Demucs](https://github.com/facebookresearch/demucs) 和 [yt-dlp](https://github.com/yt-dlp/yt-dlp) 的条款。
-
-## 验证
-
-从仓库根目录使用安装器返回的 Python 运行以下检查。最后一项用程序生成六秒音频和本机 HTTP 服务，需要提前下载模型。不会上传测试素材。
+Use the Python interpreter reported by the installer and run these checks at the repository root. The last check needs preloaded models. It generates six seconds of audio and serves it over local HTTP without uploading the recording.
 
 ```sh
 python -B tests/setup_test.py
@@ -95,4 +118,18 @@ python -B tests/regress.py score-weaver
 python -B tests/smoke.py score-weaver
 ```
 
-v1.2.0 在 Windows x64 上通过 12 项安装测试和 27 项回归测试。端到端检查覆盖 URL 导入、模型推理、分轨、MIDI 及播放器生成，未测量逐音准确率。
+On Windows x64, v1.2.0 passed 12 installation tests and 27 regression tests. The end-to-end test covers URL intake, model inference, source separation, MIDI and player generation. It does not measure transcription accuracy.
+
+## License and privacy
+
+ScoreWeaver’s own code and documentation use the [MIT License](LICENSE). Copyright PicoQuasar. Keep the copyright and permission notices when distributing copies or substantial portions.
+
+Only process material you have permission to use. URL access depends on the site and extractor. The analysis scripts run locally. Media and model downloads need a network connection. Check recordings, filenames and source details before sharing a result.
+
+Automatic detection uses Discogs-EffNet and MTG Jamendo Instrument from MTG. The [MTG model terms](https://essentia.upf.edu/models.html) specify [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Contact the rights holders about commercial use. The code license does not cover the weights.
+
+This project does not bundle performances, model weights or third-party runtimes. Review the separate terms for [Essentia models](https://essentia.upf.edu/models.html), [Basic Pitch](https://github.com/spotify/basic-pitch), [Demucs](https://github.com/facebookresearch/demucs) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+
+---
+
+PicoQuasar Labs · Created by PicoQuasar
