@@ -165,7 +165,10 @@ class Doctor(unittest.TestCase):
     def test_missing_tools(self):
         with tempfile.TemporaryDirectory() as td:
             env=dict(os.environ,PATH=td,SCORE_WEAVER_CACHE=td)
-            r=json.loads(run(S/'scripts/doctor.py','--require','core,url','--json',env=env,fail=True))
+            # PATH alone cannot hide an installed Homebrew fallback on Apple Silicon.
+            probe = ("import sys;sys.path.insert(0,sys.argv.pop(1));import doctor;"
+                     "doctor.shutil.which=lambda name:None;doctor.main()")
+            r=json.loads(run('-c',probe,S/'scripts','--require','core,url','--json',env=env,fail=True))
             self.assertEqual(r['missing'],['core','url'])
             self.assertIsNone(r['python'])
             self.assertTrue(r['setup'])
