@@ -1,0 +1,90 @@
+name: Publish verified ScoreWeaver v1.4.0
+on:
+  push:
+    branches: [publish/v1.4.0]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    if: github.repository == 'PicoQuasarLabs/score-weaver' && github.actor == 'PicoQuasarLabs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_REPO: PicoQuasarLabs/score-weaver
+      REVISION: 5b07f5e0463da8a83e4bce6e7f6eea41c340f907
+      ARCHIVE: ScoreWeaver-v1.4.0-skill.zip
+    steps:
+      - name: Rebuild the reviewed skill from the tagged Git tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --depth=1 https://github.com/PicoQuasarLabs/score-weaver.git refs/tags/v1.4.0
+          test "$(git rev-parse FETCH_HEAD)" = "$REVISION"
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "49afc24a3dab45f73cf1973be480fc5dc005dc09"
+          python3 - <<'PY'
+          import os
+          from subprocess import check_output
+          from zipfile import ZipFile, ZipInfo, ZIP_STORED
+          names = check_output(['git','ls-tree','-r','--name-only','FETCH_HEAD','--','score-weaver/']).decode().splitlines()
+          assert len(names) == 29
+          with ZipFile(os.environ['ARCHIVE'],'x') as z:
+              for name in sorted(names):
+                  data = check_output(['git','cat-file','blob','FETCH_HEAD:'+name])
+                  info = ZipInfo(name)
+                  info.create_system = 0
+                  z.writestr(info,data,compress_type=ZIP_STORED)
+          PY
+          echo "6dfc41f3dfc367e30a0207bc75cf2dfd9f8bc6a066be8721859121175b80dc40  $ARCHIVE" | sha256sum -c -
+      - name: Check both successful runs and publish the verified asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run_id in 50509558863 50510029491; do
+            test "$(gh api "repos/$GH_REPO/actions/runs/$run_id" --jq '.head_sha + " " + .conclusion')" = "$REVISION success"
+          done
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$REVISION"
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v1.4.0" --jq .object.sha)" = "$REVISION"
+          cat > notes.md <<'NOTES'
+          ## ScoreWeaver 1.4.0
+
+          Review fingerings and chord shapes against the recording. Compare revisions by event ID and check that a fingering change preserves the music.
+
+          ### Install or upgrade with Codex
+
+          ```text
+          Install and set up https://github.com/PicoQuasarLabs/score-weaver at v1.4.0. Upgrade my existing copy if present.
+          ```
+
+          ### What changed
+
+          - Place overlapping notes together using the actual tuning, held strings and optional time-coded hand regions. Leave impossible assignments unresolved.
+          - Compare simultaneous peaks against earlier voicings. The listening queue highlights moved shapes, missing notes, ambiguous harmonics and possible ringing tails. Audition the earlier attack or a synthesized candidate.
+          - Sample nearby video frames locally. Hand regions require visual review. Exact fingering cannot be inferred from pitch alone.
+          - Compare revisions with `verify.py --against`. Use `--positions-only` to detect unintended musical changes. The review queue can live outside the original bundle.
+
+          ### 中文说明
+
+          - 根据实际调弦、延音和手部活动范围联合推算弦位。遇到弦位冲突时保留原音符，标出待核位置。
+          - 在复听页逐弦比较前后手型，回听上一次起音，试听多音候选。单独提示和弦漏音、泛音歧义和可能的余响。
+          - 支持从本地视频抽取相邻参考帧。手部区域需要看画面判断，具体弦号和用指仍需核对。
+          - 按事件 ID 比较修订前后的谱件，区分等音换位和实际改音。复核结果可以单独保存。
+
+          [English guide](https://github.com/PicoQuasarLabs/score-weaver/blob/v1.4.0/README.md) · [中文指南](https://github.com/PicoQuasarLabs/score-weaver/blob/v1.4.0/README.zh-CN.md) · [Review workflow](https://github.com/PicoQuasarLabs/score-weaver/blob/v1.4.0/score-weaver/references/review.md) · [Changes since v1.3.0](https://github.com/PicoQuasarLabs/score-weaver/compare/v1.3.0...v1.4.0)
+
+          [Clean installation checks](https://github.com/PicoQuasarLabs/score-weaver/actions/runs/50510029491) passed on Windows x64 and macOS arm64. Each platform ran 91 tests and end-to-end examples with synthetic audio. Listen before applying any suggested edit.
+
+          Windows x64 与 macOS arm64 均通过 91 项测试及合成音频端到端验证。候选需听辨确认。安装包不含演出素材、个人复核资料或模型权重。
+
+          MIT covers ScoreWeaver code. Third-party software and model licenses apply separately.
+
+          **ScoreWeaver-v1.4.0-skill.zip** · SHA-256
+
+          ```text
+          6dfc41f3dfc367e30a0207bc75cf2dfd9f8bc6a066be8721859121175b80dc40
+          ```
+          NOTES
+          gh release create v1.4.0 "$ARCHIVE" --repo "$GH_REPO" --verify-tag --latest --title 'ScoreWeaver v1.4.0 · String positions and voicing review / 弦位与和弦复核' --notes-file notes.md
