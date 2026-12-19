@@ -6,6 +6,9 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from runtime_paths import enable_media, RUNTIME
+
+enable_media()
 
 SK = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ.get("SCORE_WEAVER_CACHE") or (Path.home()/".cache"/"score-weaver")).expanduser()
@@ -50,7 +53,7 @@ def deep_check(e,tools,features):
     for key in features:
         if not e["ready"][key]:continue
         cmd=[e['path'],"-I","-B","-c",IMPORTS[key]]
-        if key=="url" and tools["yt-dlp"]:cmd=[tools["yt-dlp"],"--ignore-config","--version"]
+        if key=="url" and not e["modules"].get("yt_dlp") and tools["yt-dlp"]:cmd=[tools["yt-dlp"],"--ignore-config","--version"]
         try:
             r=subprocess.run(cmd,capture_output=True,timeout=70)
             if r.returncode:
@@ -81,7 +84,7 @@ def main():
     required=sorted(wanted)
     tools={t:shutil.which(t) for t in TOOLS}
     candidates=[("extra"+str(n+1),venv_python(f)) for n,f in enumerate(a.venv or [])]
-    candidates += [("venv",venv_python(HOME/"venv")),("cpu",venv_python(HOME/"cpu-111")),("current",Path(sys.executable))]
+    candidates += [("managed",venv_python(RUNTIME)),("venv",venv_python(HOME/"venv")),("cpu",venv_python(HOME/"cpu-111")),("current",Path(sys.executable))]
     envs={}
     seen=set()
     for name,exe in candidates:
@@ -125,7 +128,7 @@ def main():
                 required=required,missing=missing,ready=ready,setup=steps,
                 checked_imports=sorted(checked))
     if a.json:
-        print(json.dumps(report,ensure_ascii=False,indent=2))
+        print(json.dumps(report,ensure_ascii=True,indent=2))
     else:
         print("skill dir :",SK)
         print("python    :",report["python"] or "No single interpreter satisfies this task.")

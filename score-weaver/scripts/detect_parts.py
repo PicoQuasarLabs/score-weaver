@@ -3,6 +3,9 @@ from pathlib import Path
 import argparse, json, shutil, subprocess, urllib.request, hashlib, tempfile, os
 import numpy as np
 import onnxruntime as ort
+from runtime_paths import enable_media
+
+enable_media()
 
 DEFAULT_MODELS=Path(os.environ.get("SCORE_WEAVER_CACHE") or Path.home()/".cache"/"score-weaver").expanduser()/"models"
 base="https://essentia.upf.edu/models/"

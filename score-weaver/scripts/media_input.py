@@ -2,6 +2,9 @@
 import argparse, json, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
+from runtime_paths import enable_media
+
+enable_media()
 
 def run(args, timeout):
     try:
@@ -37,7 +40,8 @@ def main():
     u=urlsplit(src)
     if u.scheme.lower() in ("http","https"):
         if not u.hostname or u.username or u.password:p.error("请提供不含登录凭据的网址。")
-        tool=shutil.which("yt-dlp")
+        import importlib.util
+        tool=None if importlib.util.find_spec("yt_dlp") else shutil.which("yt-dlp")
         cmd=([tool] if tool else [sys.executable,"-m","yt_dlp"])
         cmd+=["--ignore-config","--no-playlist","--playlist-end","1","--no-progress",
               "--retries","1","--socket-timeout","15","--no-warnings","--dump-single-json"]

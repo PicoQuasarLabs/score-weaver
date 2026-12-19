@@ -6,6 +6,9 @@ from pathlib import Path
 import random
 import subprocess
 import tempfile
+from runtime_paths import enable_media
+
+enable_media()
 
 
 def split(media, folder, names=None, device="auto", threads=None):
@@ -16,9 +19,10 @@ def split(media, folder, names=None, device="auto", threads=None):
     if device == "cpu":
         os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
     default_cache = Path(os.environ.get("SCORE_WEAVER_CACHE") or Path.home()/".cache"/"score-weaver").expanduser()
-    # Respect existing Torch caches before downloading a model.
+    # Prefer verified preloads. Keep explicit TORCH_HOME and reuse standard weights.
     native = Path(os.environ.get("XDG_CACHE_HOME") or Path.home()/".cache")/"torch"
-    if not (native/"hub"/"checkpoints"/"5c90dfd2-34c22ccb.th").is_file():
+    checkpoint = Path("hub/checkpoints/5c90dfd2-34c22ccb.th")
+    if (default_cache/"torch"/checkpoint).is_file() or not (native/checkpoint).is_file():
         os.environ.setdefault("TORCH_HOME", str(default_cache/"torch"))
     import numpy as np
     import torch

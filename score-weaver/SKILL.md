@@ -1,8 +1,8 @@
 ---
 name: score-weaver
-description: Transcribe musical performances from user-provided audio, video, or URLs. Detect instruments, separate requested parts and export timed scores, MIDI, optional synchronized playback or TAB. 适用于自动识别乐器、多声部扒谱、分谱和同步看谱。For speech transcription or music recommendations, use other workflows.
+description: Transcribe musical performances from user-provided audio, video, or URLs. Detect instruments, separate requested parts and export timed scores, MIDI, optional synchronized playback or TAB. Also use for ScoreWeaver setup, dependency repair and diagnostics. 适用于自动识别乐器、多声部扒谱、分谱和同步看谱。For speech transcription or music recommendations, use other workflows.
 metadata:
-  version: "1.1.1"
+  version: "1.2.0"
   hosts: "codex"
 ---
 
@@ -16,7 +16,11 @@ Produce reusable, source-timed music resources. Use the user's language. Do not 
 
 SK is the directory containing this SKILL.md. Use the actual path loaded by Codex, independent of the working directory. Substitute the absolute path in quoted commands. For a read-only question about this skill, no media analysis or environment setup is needed.
 
-Use a shell, FFmpeg and an isolated Python runtime (3.11 tested). On a new machine or after a dependency change run `python "SK/scripts/doctor.py" --require core --deep --json`. Add `,split` for Demucs or `,url` for webpage intake. Use the returned interpreter. If none meets all requirements, check each requested capability independently. See [commands](references/commands.md) for fallbacks, optional packages and model cache. Cached models work offline.
+For installation or environment setup, run `python -B "SK/scripts/bootstrap.py" --models` from the installed copy and verify the reported interpreter with `-B "SK/scripts/bootstrap.py" --check`. This also works after Codex's skill-installer copied only this directory. See [setup](references/hosts.md) for the uv alternative and download failures. Do not create another registration.
+
+On Intel macOS, the managed runtime supports core and URL input only. Use isolated recordings or supplied stems. Do not retry bootstrap to get automatic separation there.
+
+Use a shell, FFmpeg and an isolated Python runtime (3.11 tested). On a new machine or after a dependency change run `python "SK/scripts/doctor.py" --require core --deep --json`. Add `,split` for Demucs or `,url` for webpage intake. Use the returned interpreter. If no interpreter meets the requested capabilities on a media job, run `python -B "SK/scripts/bootstrap.py"` once, then retry doctor with the returned Python. If blocked, check each requested capability independently. See [commands](references/commands.md) for fallbacks, optional packages and model cache. Cached models work offline.
 
 ## Decide what to extract
 

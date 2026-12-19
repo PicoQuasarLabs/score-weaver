@@ -2,13 +2,42 @@
 
 PicoQuasar Labs · 作者 PicoQuasar
 
-**Codex Skill · v1.1.1**　把演奏录音或视频整理成分声部的时间轴、MIDI 和可跟练的网页。可以指定乐器，也可以让 Codex 自动识别。保留实际演奏时间，便于后续校谱、编曲和教学。
+**Codex Skill · v1.2.0**　把演奏录音或视频整理成分声部的时间轴、MIDI 和可跟练的网页。可以指定乐器，也可以让 Codex 自动识别。保留实际演奏时间，便于后续校谱、编曲和教学。
 
 ScoreWeaver is a Codex skill for drafting time-aligned scores from performances. Pick a part, detect instruments, or combine both. See [installation](score-weaver/references/hosts.md) and [runtime setup](score-weaver/references/commands.md).
 
-## 先试这三个例子
+## 把仓库链接发给 Codex
 
-在 Codex 里附上有权处理的音视频，或把可访问的单个作品网址放在请求中。
+在能访问网络和本机终端的 Codex 会话中，发送这一行即可。无需自己下载 ZIP、解压或选择 Python 环境。
+
+```text
+请安装并配置 https://github.com/PicoQuasarLabs/score-weaver
+```
+
+**Install with Codex** · Send `Install and set up https://github.com/PicoQuasarLabs/score-weaver` to Codex. If you already asked to install a skill, just send the repository URL. A bare link in an unrelated chat can prompt a question about your intent.
+
+**给 Codex 的安装入口** · 读取 [AGENTS.md](AGENTS.md)，获取本仓库，在根目录运行 `python -B install.py --models`，核对返回的技能路径和三项能力。只复制 `score-weaver/` 时，继续执行该目录的 `scripts/bootstrap.py --models`。不要把安装流程交给用户手动完成。
+
+- 安装器使用独立的 Python 3.11 环境，配置 CPU 分轨、乐器识别、MIDI、网址导入与 FFmpeg。模型按 SHA-256 校验。首次下载较大，请预留数 GB 空间。Codex 可能按本机权限设置请求授权。
+- 完整环境安装成功时，`core`、`split` 和 `url` 都是 `true`。完整预下载还会返回 `models_checked: true`。在下一轮输入 `$score-weaver`，若技能列表未刷新可新开会话。
+- 已装旧版时，向 Codex 说明需要升级。安装器备份已识别的旧版本，再替换技能。重复安装相同版本会复用已有副本。
+- 下载模型或访问视频平台需要对应的网络和权限。
+
+## 平台与独立部署
+
+| 平台 | 自动配置 | 音频输入 |
+| --- | --- | --- |
+| Windows x64 | Python 3.11、FFmpeg、CPU 分轨 | 混音、独奏或已有分轨 |
+| macOS 14+ · Apple Silicon | 使用原生 arm64 Python 和 CPU 分轨 | 混音、独奏或已有分轨 |
+| macOS 14+ · Intel | 使用兼容版 ONNX Runtime，返回 `split: false` | 独奏或已有分轨，不自动分离混音 |
+
+代码复制和环境配置可以单独执行。已有技能时，在技能目录运行 `python3 -B scripts/bootstrap.py --models` 即可准备环境，Windows 可用 `python`。只部署技能文件时，在仓库根目录运行 `python -B score-weaver/scripts/install_skill.py --target codex`。两种方式都不需要把环境提交到仓库。
+
+## 第一次使用
+
+安装完成后，在下一轮附上一段有权处理的录音，试试下面的请求。首次使用建议从 10 至 30 秒开始。
+
+也可以把可访问的单个作品网址写进请求。
 
 ```text
 $score-weaver 自动识别这段演奏，给每个声部生成 JSON、MIDI 和同步播放器。
@@ -16,24 +45,22 @@ $score-weaver 只提取贝斯，按四弦标准调弦标出建议弦品，标记
 $score-weaver 保留主音吉他，再自动补充其他乐器。把无法区分的声部单独列出。
 ```
 
-## 安装到 Codex
+<details>
+<summary>手动安装、升级与诊断 · Advanced setup</summary>
 
-1. 下载并解压项目，进入能看到 `score-weaver/SKILL.md` 的项目根目录。若只下载了技能 ZIP，从解压后的 `score-weaver` **上一级**执行。
-2. 准备 Python 3.11 和 FFmpeg，确认终端能运行 `python`、`ffmpeg` 和 `ffprobe`。macOS 或 Linux 可将下文的 `python` 换成 `python3.11`。
-3. 先预览目标目录，再执行安装。已安装旧版本请看[升级和回退](score-weaver/references/hosts.md)。
+在仓库根目录运行以下命令。如果 Windows x64 没有 Python 或 uv，可在 PowerShell 中运行 `& .\install.ps1`，它会下载并核对专用 uv 的哈希。其他情况可用 Python 3.10+ 和 pip，或已有的 uv。安装器不改全局 Python 包、系统 PATH 或 Codex 权限。
 
 ```sh
-python score-weaver/scripts/install_skill.py --target codex --dry-run
-python score-weaver/scripts/install_skill.py --target codex
+python -B install.py --models
+python -B install.py --check
 ```
 
-4. 新开 Codex 会话，输入以下请求。安装脚本只复制技能，音频处理环境需要另外配置。
+- 只安装依赖并推迟模型下载可省略 `--models`。模型文件与媒体不在仓库中。
+- 仅有 uv 时用 `uv run --no-project --python 3.11 python -B install.py --models`。
+- 旧版升级使用 `python -B install.py --models --upgrade`。限制到特定项目可加 `--project <目录>`，与用户级安装二选一。
+- [技能目录与回退](score-weaver/references/hosts.md) · [运行环境和命令](score-weaver/references/commands.md) · [备用安装包](https://github.com/PicoQuasarLabs/score-weaver/releases/latest)
 
-```text
-$score-weaver 请按 references/commands.md 检查本机环境，在独立的 Python 3.11 环境配置本地扒谱、CPU 分轨和网址导入。不要覆盖已有环境。运行 doctor.py --require core,split,url --deep --json 并报告结果。
-```
-
-手动配置见[依赖与命令](score-weaver/references/commands.md)。首次运行可能下载较大的模型，CPU 处理整曲需要时间。建议先试 10 至 30 秒片段。已有独立乐器音轨时可跳过混音分离。
+</details>
 
 ## 结果怎么看
 
@@ -59,4 +86,12 @@ ScoreWeaver 自有代码与文档采用 [MIT License](LICENSE)，版权署名 Pi
 
 ## 验证
 
-在装好核心依赖的环境中，从源码项目根目录执行 `python -B tests/regress.py score-weaver`。本版在 Windows、Python 3.11 和 CPU 环境通过 27 项回归测试，并使用约 7 分 39 秒的演奏验证分轨和同步播放。未测量逐音准确率。
+从仓库根目录使用安装器返回的 Python 运行以下检查。Intel Mac 请给最后一条命令加上 `--no-split`。最后一项用程序生成六秒音频和本机 HTTP 服务，需要提前下载模型。不会上传测试素材。
+
+```sh
+python -B tests/setup_test.py
+python -B tests/regress.py score-weaver
+python -B tests/smoke.py score-weaver
+```
+
+v1.2.0 在 Windows x64 上通过 12 项安装测试和 27 项回归测试。端到端检查覆盖 URL 导入、模型推理、分轨、MIDI 及播放器生成，未测量逐音准确率。

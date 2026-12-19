@@ -1,4 +1,4 @@
-"""ScoreWeaver 1.1.1 offline regression checks. Run with: python -B regress.py PATH/score-weaver"""
+"""ScoreWeaver 1.2.0 offline regression checks. Run with: python -B regress.py PATH/score-weaver"""
 import sys, os, json, tempfile, shutil, subprocess as sp, argparse, unittest, zipfile, re, hashlib
 from pathlib import Path
 from unittest.mock import patch

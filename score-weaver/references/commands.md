@@ -1,6 +1,14 @@
 # Running the tools
 
-Run commands in a new job folder. Replace SK with the absolute directory containing SKILL.md. Quote paths. Use an isolated Python 3.11 environment, FFmpeg and ffprobe on PATH. Keep model cache outside the skill and reuse across jobs. Set PYTHONDONTWRITEBYTECODE=1 for read-only installations. The runtime is Python and CLI tools, independent of the agent host.
+Run commands in a new job folder. Replace SK with the absolute directory containing SKILL.md. Quote paths. Use an isolated Python 3.11 environment, FFmpeg and ffprobe on PATH or in the managed runtime. Keep model cache outside the skill and reuse across jobs. Set PYTHONDONTWRITEBYTECODE=1 for read-only installations. The runtime is Python and CLI tools, independent of the agent host.
+
+## Automatic setup
+
+On Intel macOS the managed runtime omits PyTorch and Demucs. Use --require core,url with isolated recordings or stems. Native Apple Silicon uses the full CPU profile. On macOS use python3 instead of python when appropriate.
+
+Use `python -B "SK/scripts/bootstrap.py" --models` from an installed skill. It uses uv (or installs it privately via pip), creates a CPU runtime under SCORE_WEAVER_CACHE/runtime-120 (default ~/.cache/score-weaver/runtime-120), and uses a private ffmpeg-binaries-compat wheel when necessary. If the platform lacks a bundled build, install FFmpeg with ffprobe using the platform package manager. With only uv, prefix the command with `uv run --no-project --python 3.11`. No shell activation is required. Keep the same cache setting across calls. Respect the third-party terms below.
+
+The final JSON contains the Python executable. Use that path to run scripts/bootstrap.py --check for offline runtime validation. This checks dependencies, not model availability. Rerun with --models to verify weights. A setup-120.lock directory protects the shared environment. Only remove an empty stale lock after checking that setup has stopped. Existing unmanaged runtimes are protected.
 
 ## Select the runtime
 
@@ -10,7 +18,7 @@ Run the doctor with Python 3.8+ in the current shell. Its optional --venv DIR ad
 python "SK/scripts/doctor.py" --require core,split,url --deep --json
 ```
 
-The doctor scores whole interpreters. It checks an explicit environment, the shared venv, the optional cpu-111 environment and the current interpreter. It prefers a complete match with the most capabilities, then the tested Python 3.11 line. --deep imports the requested packages in isolated subprocesses and can fall back to another interpreter. A nonzero exit and null python with an explicit requirement mean no single runtime matched. Inspect missing, interpreters and setup. A successful import does not prove GPU memory, model availability or URL access. If needed run URL intake separately from analysis. Never treat a missing optional package as a blocker for a different capability.
+The doctor scores whole interpreters. It checks an explicit environment, the managed CPU runtime, the shared venv, the optional cpu-111 environment and the current interpreter. It prefers a complete match with the most capabilities, then the tested Python 3.11 line. --deep imports the requested packages in isolated subprocesses and can fall back to another interpreter. A nonzero exit and null python with an explicit requirement mean no single runtime matched. Inspect missing, interpreters and setup. A successful import does not prove GPU memory, model availability or URL access. If needed run URL intake separately from analysis. Never treat a missing optional package as a blocker for a different capability.
 
 In examples below, python means the selected interpreter. Keep models in SCORE_WEAVER_CACHE (default ~/.cache/score-weaver) under models/. Override using --models DIR. Demucs respects TORCH_HOME, then a preexisting standard checkpoint, then the shared torch/ subfolder. Use a writable user or job cache with the user's own permissions.
 

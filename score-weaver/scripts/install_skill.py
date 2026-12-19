@@ -14,7 +14,7 @@ import uuid
 SK = Path(__file__).resolve().parents[1]
 NAME = "score-weaver"
 ROOTS = {"claude": ".claude/skills", "codex": ".agents/skills", "agents": ".agents/skills"}
-REQUIRED = ("SKILL.md", "agents/openai.yaml", "assets/viewer.html", "references/hosts.md",
+REQUIRED = ("scripts/bootstrap.py", "scripts/runtime_paths.py", "scripts/prefetch.py", "SKILL.md", "agents/openai.yaml", "assets/viewer.html", "references/hosts.md",
             "references/parts.md", "references/commands.md", "scripts/arrange.py",
             "scripts/media_input.py", "scripts/player.py", "scripts/verify.py",
             "scripts/doctor.py", "scripts/detect_parts.py", "scripts/requirements-parts.txt",
