@@ -17,12 +17,13 @@ from runtime_paths import HOME, RUNTIME, EXE, enable_media
 
 HERE = Path(__file__).resolve().parent
 PY = doctor.venv_python(RUNTIME)
-def features(system, machine):
-    # PyTorch 2.8 has no Intel macOS wheels.
-    return "core,url" if system == "darwin" and machine == "x86_64" else "core,split,url"
+
+def check_platform(system, machine):
+    if system == "darwin" and machine != "arm64":
+        raise ValueError("Use native arm64 Python on an Apple Silicon Mac. Intel and Rosetta are unsupported.")
 
 
-FEATURES = features(sys.platform, platform.machine())
+FEATURES = "core,split,url"
 
 
 def call(*args, capture=False):
@@ -66,7 +67,7 @@ def exclusive():
         lock.rmdir()
 
 
-def provision():
+def provision(allow_brew=False):
     if os.path.lexists(RUNTIME) and (installer.pointer(RUNTIME) or
             not (RUNTIME/".score-weaver-managed").is_file()):
         raise ValueError("Refusing to modify an unknown runtime: "+str(RUNTIME))
@@ -87,16 +88,21 @@ def provision():
     call(*pip,"-r",HERE/"requirements-parts.txt","yt-dlp>=2025.1.15")
     enable_media()
     if not all(shutil.which(t) for t in ("ffmpeg","ffprobe")):
-        call(*pip,"--only-binary", "ffmpeg-binaries-compat","ffmpeg-binaries-compat==1.1.0")
+        if sys.platform == "darwin":
+            brew = Path("/opt/homebrew/bin/brew")
+            if not allow_brew or not brew.is_file():
+                raise ValueError("Apple Silicon requires native FFmpeg. With Homebrew, retry with --allow-brew.")
+            call(brew,"install","ffmpeg")
+        else:
+            call(*pip,"--only-binary","ffmpeg-binaries-compat","ffmpeg-binaries-compat==1.1.0")
         enable_media()
     for tool in ("ffmpeg","ffprobe"):
         if not shutil.which(tool):
             raise ValueError("No bundled media binaries here. Install FFmpeg and ffprobe on PATH and retry.")
         call(shutil.which(tool),"-version",capture=True)
-    if "split" in FEATURES:
-        cpu = [] if sys.platform == "darwin" else ["--torch-backend","cpu"]
-        call(*pip,*cpu,"torch==2.8.0","torchaudio==2.8.0")
-        call(*pip,"-r",HERE/"requirements-parts.txt","demucs==4.0.1","soundfile==0.14.0")
+    cpu = [] if sys.platform == "darwin" else ["--torch-backend","cpu"]
+    call(*pip,*cpu,"torch==2.8.0","torchaudio==2.8.0")
+    call(*pip,"-r",HERE/"requirements-parts.txt","demucs==4.0.1","soundfile==0.14.0")
     call(uv,"pip","check","--python",PY)
     return verify()
 
@@ -145,8 +151,10 @@ def main(install=False):
         parser.add_argument("--upgrade",action="store_true",help="Back up and replace a different recognized installation")
     parser.add_argument("--check",action="store_true",help="Check the managed environment without installing")
     parser.add_argument("--models",action="store_true",help="Preload models after runtime setup")
+    parser.add_argument("--allow-brew",action="store_true",help="On Apple Silicon allow Homebrew to install missing FFmpeg")
     args = parser.parse_args()
     try:
+        check_platform(sys.platform,platform.machine())
         if args.check and args.models:
             parser.error("--check does not download models")
         dst, change = (destination(args.project,args.upgrade) if install and not args.check
@@ -155,15 +163,12 @@ def main(install=False):
             ready = verify()
         else:
             with exclusive():
-                ready = provision()
+                ready = provision(args.allow_brew)
                 if args.models:
-                    call(PY,"-B",HERE/"prefetch.py", *([] if "split" in FEATURES else ["--no-split"]))
+                    call(PY,"-B",HERE/"prefetch.py")
                 if change:
                     installer.install(argparse.Namespace(project=None,dest=[dst.parent],target=[],
                         force=args.upgrade,migrate_legacy=False,link=False,dry_run=False))
-        if "split" not in FEATURES:
-            print("Intel Mac: automatic separation is unavailable. Use isolated recordings or stems.")
-            ready["split"] = False
         print(json.dumps(dict(python=str(PY),ready=ready,skill=str(dst),installed=change,
                               models_checked=args.models)))
     except (OSError,ValueError,RuntimeError,sp.CalledProcessError,StopIteration) as exc:

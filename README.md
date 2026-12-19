@@ -29,7 +29,8 @@ ScoreWeaver is a Codex skill for drafting time-aligned scores from performances.
 | --- | --- | --- |
 | Windows x64 | Python 3.11、FFmpeg、CPU 分轨 | 混音、独奏或已有分轨 |
 | macOS 14+ · Apple Silicon | 使用原生 arm64 Python 和 CPU 分轨 | 混音、独奏或已有分轨 |
-| macOS 14+ · Intel | 使用兼容版 ONNX Runtime，返回 `split: false` | 独奏或已有分轨，不自动分离混音 |
+
+仅支持 M 系列 Mac，使用原生 arm64 终端。缺少 FFmpeg 时，Codex 可在获得授权后加上 --allow-brew，调用已有的 Homebrew 安装原生 FFmpeg。不会自动安装 Homebrew。
 
 代码复制和环境配置可以单独执行。已有技能时，在技能目录运行 `python3 -B scripts/bootstrap.py --models` 即可准备环境，Windows 可用 `python`。只部署技能文件时，在仓库根目录运行 `python -B score-weaver/scripts/install_skill.py --target codex`。两种方式都不需要把环境提交到仓库。
 
@@ -86,7 +87,7 @@ ScoreWeaver 自有代码与文档采用 [MIT License](LICENSE)，版权署名 Pi
 
 ## 验证
 
-从仓库根目录使用安装器返回的 Python 运行以下检查。Intel Mac 请给最后一条命令加上 `--no-split`。最后一项用程序生成六秒音频和本机 HTTP 服务，需要提前下载模型。不会上传测试素材。
+从仓库根目录使用安装器返回的 Python 运行以下检查。最后一项用程序生成六秒音频和本机 HTTP 服务，需要提前下载模型。不会上传测试素材。
 
 ```sh
 python -B tests/setup_test.py

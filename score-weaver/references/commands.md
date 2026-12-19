@@ -4,9 +4,9 @@ Run commands in a new job folder. Replace SK with the absolute directory contain
 
 ## Automatic setup
 
-On Intel macOS the managed runtime omits PyTorch and Demucs. Use --require core,url with isolated recordings or stems. Native Apple Silicon uses the full CPU profile. On macOS use python3 instead of python when appropriate.
+On Apple Silicon use native arm64 Python and Homebrew FFmpeg. Add --allow-brew to install missing FFmpeg via the existing /opt/homebrew/bin/brew when approved. Intel Macs and Rosetta are unsupported. On macOS use python3 instead of python when appropriate.
 
-Use `python -B "SK/scripts/bootstrap.py" --models` from an installed skill. It uses uv (or installs it privately via pip), creates a CPU runtime under SCORE_WEAVER_CACHE/runtime-120 (default ~/.cache/score-weaver/runtime-120), and uses a private ffmpeg-binaries-compat wheel when necessary. If the platform lacks a bundled build, install FFmpeg with ffprobe using the platform package manager. With only uv, prefix the command with `uv run --no-project --python 3.11`. No shell activation is required. Keep the same cache setting across calls. Respect the third-party terms below.
+Use `python -B "SK/scripts/bootstrap.py" --models` from an installed skill. It uses uv (or installs it privately via pip), creates a CPU runtime under SCORE_WEAVER_CACHE/runtime-120 (default ~/.cache/score-weaver/runtime-120), and uses a private ffmpeg-binaries-compat wheel on Windows when necessary. If the platform lacks a bundled build, install FFmpeg with ffprobe using the platform package manager. With only uv, prefix the command with `uv run --no-project --python 3.11`. No shell activation is required. Keep the same cache setting across calls. Respect the third-party terms below.
 
 The final JSON contains the Python executable. Use that path to run scripts/bootstrap.py --check for offline runtime validation. This checks dependencies, not model availability. Rerun with --models to verify weights. A setup-120.lock directory protects the shared environment. Only remove an empty stale lock after checking that setup has stopped. Existing unmanaged runtimes are protected.
 

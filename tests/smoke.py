@@ -51,10 +51,9 @@ with tempfile.TemporaryDirectory(prefix="ScoreWeaver 测试 ") as folder:
     assert (root/"web.wav").read_bytes()==recording.read_bytes()
     run("detect_parts",recording,root/"ranking.json")
     assert json.loads((root/"ranking.json").read_text("utf8"))["ranking"]
-    if "--no-split" not in sys.argv:
-        run("split_parts",recording,root/"split","--device","cpu","--only","bass")
-        assert (root/"split/bass.wav").stat().st_size>10000
-        print("PASS: CPU separation")
+    run("split_parts",recording,root/"split","--device","cpu","--only","bass")
+    assert (root/"split/bass.wav").stat().st_size>10000
+    print("PASS: CPU separation")
     bundle = root/"score"
     run("arrange",recording,bundle,"--part","melody=piano","--solo")
     run("verify",bundle)

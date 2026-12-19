@@ -18,7 +18,7 @@ SK is the directory containing this SKILL.md. Use the actual path loaded by Code
 
 For installation or environment setup, run `python -B "SK/scripts/bootstrap.py" --models` from the installed copy and verify the reported interpreter with `-B "SK/scripts/bootstrap.py" --check`. This also works after Codex's skill-installer copied only this directory. See [setup](references/hosts.md) for the uv alternative and download failures. Do not create another registration.
 
-On Intel macOS, the managed runtime supports core and URL input only. Use isolated recordings or supplied stems. Do not retry bootstrap to get automatic separation there.
+On Apple Silicon use native arm64 Python. If FFmpeg is missing and Homebrew installation is authorized, add --allow-brew to bootstrap.py. Intel Macs are unsupported.
 
 Use a shell, FFmpeg and an isolated Python runtime (3.11 tested). On a new machine or after a dependency change run `python "SK/scripts/doctor.py" --require core --deep --json`. Add `,split` for Demucs or `,url` for webpage intake. Use the returned interpreter. If no interpreter meets the requested capabilities on a media job, run `python -B "SK/scripts/bootstrap.py"` once, then retry doctor with the returned Python. If blocked, check each requested capability independently. See [commands](references/commands.md) for fallbacks, optional packages and model cache. Cached models work offline.
 

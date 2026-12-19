@@ -35,9 +35,10 @@ class Setup(unittest.TestCase):
             b.main(install=True)
 
     def test_platform_profiles(self):
-        self.assertEqual(b.features("darwin","x86_64"),"core,url")
-        for target in (("darwin","arm64"),("win32","AMD64"),("linux","x86_64")):
-            self.assertIn("split",b.features(*target))
+        b.check_platform("darwin","arm64")
+        b.check_platform("win32","AMD64")
+        with self.assertRaises(ValueError):
+            b.check_platform("darwin","x86_64")
 
     def test_install_twice(self):
         with patch.object(b,"provision",return_value={}):
@@ -104,7 +105,7 @@ class Setup(unittest.TestCase):
     def test_path_is_process_local(self):
         folder = self.runtime/("Lib/site-packages" if os.name=="nt" else "lib/python3.11/site-packages")/"ffmpeg_binaries/binaries/bin"
         folder.mkdir(parents=True)
-        with patch.object(paths,"RUNTIME",self.runtime),patch.dict(os.environ,PATH="old"):
+        with patch.object(paths,"RUNTIME",self.runtime),patch.object(sys,"platform","win32"),patch.dict(os.environ,PATH="old"):
             (folder/("ffmpeg"+paths.EXE)).touch()
             paths.enable_media()
             self.assertEqual(os.environ["PATH"],"old")

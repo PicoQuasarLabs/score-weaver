@@ -20,15 +20,14 @@ with tempfile.TemporaryDirectory(prefix="sw-check-") as tmp:
     os.environ.update(SCORE_WEAVER_CACHE=str(root/"runtime"), UV_CACHE_DIR=str(root/"uv"),
                       PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
     print(sys.platform, platform.machine(),flush=True)
-    run(sys.executable,"-B","install.py","--project",project)
+    run(sys.executable,"-B","install.py","--project",project,"--allow-brew")
     sk = project/".agents/skills/score-weaver"
     assert (sk/"SKILL.md").is_file()
     cmd = [sys.executable,"-B",str(sk/"scripts/bootstrap.py"),"--check"]
     report = json.loads(subprocess.check_output(cmd).splitlines()[-1])
     python = report["python"]
-    intel = sys.platform=="darwin" and platform.machine()=="x86_64"
-    assert report["ready"] == dict(core=True,url=True,split=not intel)
+    assert report["ready"] == dict(core=True,url=True,split=True)
     run(python,"-B","tests/setup_test.py")
     run(python,"-B","tests/regress.py",sk)
     run(python,"-B","install.py","--project",project,"--models")
-    run(python,"-B","tests/smoke.py",sk,*(["--no-split"] if intel else []))
+    run(python,"-B","tests/smoke.py",sk)
