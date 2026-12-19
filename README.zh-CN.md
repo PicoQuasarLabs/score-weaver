@@ -23,6 +23,12 @@
 
 可以指定乐器，也可以让 Codex 自动识别。保留实际演奏时间，便于后续校谱、编曲和教学。
 
+<p align="center">
+  <img src="docs/assets/score-weaver.gif" width="932" alt="六线谱随播放滚动，指板用亮绿色标出当前落指，用青色预告下一音">
+  <br>
+  <em>这段原创乐句共两小节，速度为 96 BPM。定制的 ScoreWeaver 播放器会随六线谱滚动，在指板上预告下一音。</em>
+</p>
+
 ## 把仓库链接发给 Codex
 
 在能访问网络和本机终端的 Codex 会话中，发送这一行即可。无需自己下载 ZIP、解压或选择 Python 环境。

@@ -23,6 +23,12 @@
 
 Select instruments or let Codex identify them. Keep the timing of the performance for editing, arranging and teaching.
 
+<p align="center">
+  <img src="docs/assets/score-weaver.gif" width="932" alt="Scrolling guitar TAB with current frets in lime and the next fingering in teal">
+  <br>
+  <em>Two original bars at 96 BPM in a custom ScoreWeaver player. The fretboard previews the next fingering as the TAB scrolls.</em>
+</p>
+
 ## Install with Codex
 
 Send this line to Codex in a session with network and local terminal access. Codex can handle the download and Python setup. If you already asked to install a skill, you can send just the URL. In a new conversation, include the installation request.
