@@ -1,11 +1,28 @@
-# ScoreWeaver installation for Codex
+# ScoreWeaver for Codex
 
-For an install or setup request pointing to this repository, use the root installer. For review, explanation or development requests, do not install on the user's machine. If the only input is a link and the session provides no install intent, clarify the intended action.
+This checkout contains the **Codex** edition. For review or development, keep work scoped to the requested edition and do not install on the user's machine. See [branch and test guidance](CONTRIBUTING.md).
 
-1. Work from a fresh checkout of the requested revision of https://github.com/PicoQuasarLabs/score-weaver. When a version is specified, use that release tag and check the version in score-weaver/SKILL.md before installation. For public downloads no personal Git credentials are needed. If Git is unavailable, download the public source archive into a temporary directory. Locate the root containing install.py and score-weaver/SKILL.md. Inspect the installer, explain that it downloads CPU dependencies and models, and follow the host's permission prompts.
-2. From that root run `python -B install.py --models` (Python 3.10+ with pip, or use python3 or py -3). If only uv is available, run `uv run --no-project --python 3.11 python -B install.py --models`. On Windows x64 without Python or uv, use the bundled PowerShell entry point `& .\install.ps1` from the repo root. It verifies a pinned uv executable, starts a local Python 3.11 and runs install.py with model downloads. Leave the user's execution policy intact. On other platforms without Python and uv, obtain uv from the official Astral distribution for the current user, then use the uv command. Never pipe downloaded scripts into a shell. No system Python changes or GPU toolkit are needed.
-3. On M-series Macs use native arm64 Python and uv. If FFmpeg is missing, explain the Homebrew dependency and include --allow-brew when authorized. Without Homebrew, arrange a native FFmpeg and ffprobe on PATH before retrying. Intel Macs are unsupported. A successful run reports an installed skill path, the managed Python and ready flags for core, split and url. Check the destination SKILL.md and run the reported interpreter with `-B "<installed skill>/scripts/bootstrap.py" --check`. Repeated installs can return installed=false when the copy already matches. A fresh install is ready to invoke on a later turn. Offer the exact example from the README.
-4. On an explicit upgrade, inspect the old copy and use `--upgrade` with the same command. Do not force replacement for an unrelated directory. If an existing copy is managed by Codex's skill-installer, reuse it. Do not create a second registration.
-5. If model access is blocked, retry without --models to install the environment, explain which models are pending, and defer those downloads to first use. Do not report complete offline readiness. If dependencies fail, fix the reported prerequisite and rerun. Never disable certificate verification.
+## Select the source
 
-If only the skill subdirectory is installed, use its scripts/bootstrap.py --models instead. It configures the runtime without copying the skill. Keep caches, job data and credentials outside version control.
+- For Codex setup, use [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main) or the requested Codex revision. The original `v1.4.0` tag identifies the Codex release. For Claude Code, follow [its CLAUDE.md](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/CLAUDE.md) in a separate checkout. Do not change a user's current branch or copy this skill to the other app.
+- If a link arrives without installation intent or the target edition is unclear, clarify the request. A development or review request needs no setup.
+- Use the current checkout when it matches, otherwise fetch the public source in a temporary directory. A [branch ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/main.zip) works without Git. No personal credentials are needed. Locate `install.py` and `score-weaver/SKILL.md` together. Verify `metadata.hosts` is `codex` and check `metadata.version` against any requested version. Inspect the installer and explain the local CPU environment and model downloads before proceeding.
+
+## Install or upgrade
+
+Use the repository root. Respect Codex permissions. Keep system Python, shell policy and tool permissions unchanged.
+
+```sh
+python -B install.py --models
+```
+
+- Use Python 3.10+ with pip (`python3` or `py -3` also works). With only uv, use `uv run --no-project --python 3.11 python -B install.py --models`. On Windows x64 without either, run `& .\install.ps1` from PowerShell. It verifies a pinned uv executable and starts Python 3.11. On other supported systems, obtain uv from the official Astral distribution if necessary. Never pipe downloaded scripts into a shell.
+- On Apple Silicon use native arm64 Python and uv. For missing FFmpeg, add `--allow-brew` only with authorization and existing Homebrew, or provide native FFmpeg and ffprobe on PATH. Intel Macs are unsupported.
+- For an upgrade, inspect the existing installation and add `--upgrade` for a recognized ScoreWeaver copy. Keep a single scope per app. The default is `~/.agents/skills/score-weaver`. Reuse an existing `$CODEX_HOME/skills/score-weaver` or `~/.codex/skills/score-weaver` in place. Use `--project DIR` for a project installation. Backups go next to the selected skills folder. Leave Claude Code registrations untouched.
+- If the installed copy contains only the skill, run `python -B scripts/bootstrap.py --models` inside it. This prepares the runtime without registering a second copy.
+
+## Verify
+
+Check the reported skill path, installed `SKILL.md` and `core`, `split` and `url` readiness. Run the reported Python with `-B "<installed skill>/scripts/bootstrap.py" --check`. An identical install may return `installed=false`. A successful preload returns `models_checked=true`.
+
+If model access fails, retry without `--models` and explain what still needs downloading. Fix missing prerequisites before retrying. Keep certificate checks enabled. When ready, offer `$score-weaver 只提取贝斯，生成同步谱和 MIDI。` If the skill list has not refreshed, start a new Codex session.

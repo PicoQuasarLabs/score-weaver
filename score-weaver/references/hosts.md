@@ -4,6 +4,8 @@ This release is maintained and tested for Codex. Keep the score-weaver directory
 
 ## Install and upgrade
 
+Use [the main branch](https://github.com/PicoQuasarLabs/score-weaver/tree/main) for this edition. Check `metadata.hosts` in `SKILL.md` for `codex` before installing. The [other edition](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) has its own installer and upgrade history. A matching version number alone does not identify the edition.
+
 Use the root install.py from a fresh checkout for a new installation. It configures the managed runtime before publishing the skill. With an existing installation, the same command verifies matching files. For a requested version change add --upgrade. Existing copies under CODEX_HOME/skills or ~/.codex/skills are updated in place. Resolve duplicate copies first. Use --project DIR for a project-only copy.
 
 ```text
@@ -19,7 +21,7 @@ python -B scripts/bootstrap.py --models
 uv run --no-project --python 3.11 python -B scripts/bootstrap.py --models
 ```
 
-The last two commands are alternatives. If model fetching is blocked, omit --models and explain the pending first-use downloads. Verify the runtime with scripts/bootstrap.py --check. The copy-only installer remains available for manual migrations and rollbacks.
+The last two commands are alternatives. If model fetching is blocked, omit --models and explain the pending first-use downloads. Verify the runtime with scripts/bootstrap.py --check. The copy-only installer limits `--target all` to this edition. It rejects the other app’s standard skills directories, including when given via `--dest`.
 
 - During upgrades, inspect the dry run before committing. `--force` accepts only existing ScoreWeaver installations. The installer stages and compares file content, saves replaced directories in a timestamped .score-weaver-backups directory outside each host's skills tree, then verifies installed bytes. On caught errors it restores changed targets. A power failure can still require manual recovery.
 - For an older user install under CODEX_HOME/skills or ~/.codex/skills, run from a separate package with `--target codex --force --migrate-legacy` after checking the dry run. For project migration add `--project DIR`. The previous entry is archived only after staging the new copy. Confirm there is a single active catalog entry. The installer never rewrites the host's settings.

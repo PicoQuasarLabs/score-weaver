@@ -30,7 +30,7 @@ class Paths(unittest.TestCase):
         self.argv=['--project',self.project]
     def cli(self,*args,fail=False):
         return run(self.src/'scripts/install_skill.py',*self.argv,*args,fail=fail)
-    def cl(self,*args,**opts):return self.cli('--target','claude',*args,**opts)
+    def codex(self,*args,**opts):return self.cli('--target','codex',*args,**opts)
     def newer(self):
         f=self.src/'references/hosts.md'
         f.write_text(f.read_text('utf8')+'\nnew','utf8')
@@ -39,11 +39,25 @@ class Paths(unittest.TestCase):
     def test_dry(self):
         self.cli('--target','all','--dry-run')
         self.assertFalse(self.project.exists())
-    def test_codex_and_agents_only_one(self):
+    def test_all_is_codex_only(self):
         self.cli('--target','all','--target','agents')
-        self.assertTrue(self.a.exists() and self.c.exists())
-        self.assertFalse(self.old.exists())
-        self.assertEqual(ins.inventory(self.c),ins.inventory(self.src))
+        self.assertEqual([p.name for p in self.project.iterdir()],['.agents'])
+        self.assertEqual(ins.inventory(self.a),ins.inventory(self.src))
+    def test_claude_target_rejected(self):
+        self.assertIn('usage',self.cli('--target','claude',fail=True))
+        self.assertFalse(self.project.exists())
+    def test_claude_dest_rejected(self):
+        cfg=self.tmp/'custom config'
+        env=dict(os.environ,CLAUDE_CONFIG_DIR=str(cfg))
+        for root in (self.c.parent,self.project/'.CLAUDE/Skills',cfg/'skills'):
+            error=run(self.src/'scripts/install_skill.py','--dest',root,'--force',fail=True,env=env)
+            self.assertIn('Claude Code skills directory',error)
+            self.assertFalse(root.exists())
+    def test_claude_copy_untouched(self):
+        shutil.copytree(S,self.c)
+        self.newer()
+        self.cli('--target','all','--force')
+        self.assertEqual(ins.inventory(self.c),ins.inventory(S))
         self.assertEqual(ins.inventory(self.a),ins.inventory(self.src))
     def test_dest_renamed_source(self):
         alt=self.tmp/'download-111'
@@ -51,26 +65,26 @@ class Paths(unittest.TestCase):
         run(alt/'scripts/install_skill.py','--dest',self.project)
         self.assertTrue((self.project/'score-weaver/SKILL.md').is_file())
     def test_no_force(self):
-        self.cl()
-        old=ins.inventory(self.c)
+        self.codex()
+        old=ins.inventory(self.a)
         self.newer()
-        self.cl(fail=True)
-        self.assertEqual(old,ins.inventory(self.c))
+        self.codex(fail=True)
+        self.assertEqual(old,ins.inventory(self.a))
     def test_reject_unrelated(self):
-        self.c.mkdir(parents=True)
-        keep=self.c/'SKILL.md'
+        self.a.mkdir(parents=True)
+        keep=self.a/'SKILL.md'
         keep.write_text('---\nname: other\n---\n','utf8')
-        self.cl('--force',fail=True)
+        self.codex('--force',fail=True)
         self.assertIn('other',keep.read_text('utf8'))
     def test_reject_nested(self):
         self.cli('--dest',self.src/'projects','--dry-run',fail=True)
         self.assertFalse((self.src/'projects').exists())
     def test_reject_impostor(self):
-        self.c.mkdir(parents=True)
-        (self.c/'SKILL.md').write_text('---\nname: score-weaver\n---\n','utf8')
-        (self.c/'keep.txt').write_text('keep')
-        self.cl('--force','--dry-run',fail=True)
-        self.assertEqual((self.c/'keep.txt').read_text(),'keep')
+        self.a.mkdir(parents=True)
+        (self.a/'SKILL.md').write_text('---\nname: score-weaver\n---\n','utf8')
+        (self.a/'keep.txt').write_text('keep')
+        self.codex('--force','--dry-run',fail=True)
+        self.assertEqual((self.a/'keep.txt').read_text(),'keep')
     def test_reject_ancestor(self):
         inner=self.src/'nested'/ins.NAME
         shutil.copytree(S,inner)
@@ -90,58 +104,59 @@ class Paths(unittest.TestCase):
         self.assertEqual(old,ins.inventory(copies[0]))
     def test_no_unrequested_migration(self):
         shutil.copytree(S,self.old)
-        self.cl()
+        self.codex(fail=True)
         self.assertTrue(self.old.is_dir() and not self.a.exists())
     def test_link_to_copy(self):
-        self.cl('--link')
-        self.assertTrue(ins.pointer(self.c))
-        self.assertEqual(self.c.resolve(),self.src)
+        self.codex('--link')
+        self.assertTrue(ins.pointer(self.a))
+        self.assertEqual(self.a.resolve(),self.src)
         before=ins.inventory(self.src)
-        self.cl('--force')
-        self.assertFalse(ins.pointer(self.c))
+        self.codex('--force')
+        self.assertFalse(ins.pointer(self.a))
         self.assertEqual(ins.inventory(self.src),before)
-        self.assertEqual(ins.inventory(self.c),before)
+        self.assertEqual(ins.inventory(self.a),before)
     def test_link_ancestor(self):
         local=self.tmp/'linked'
         ins.make_link(self.src,local)
         self.cli('--dest',local/'nested',fail=True)
         self.assertFalse((self.src/'nested').exists())
     def test_missing_file(self):
-        self.cl()
+        self.codex()
         (self.src/'scripts/doctor.py').unlink()
-        self.cl('--force',fail=True)
-        self.assertEqual(ins.inventory(self.c),ins.inventory(S))
+        self.codex('--force',fail=True)
+        self.assertEqual(ins.inventory(self.a),ins.inventory(S))
     def test_corrupt_source(self):
-        self.cl()
+        self.codex()
         (self.src/'scripts/doctor.py').write_text('def broken(')
-        self.cl('--force',fail=True)
-        self.assertEqual(ins.inventory(self.c),ins.inventory(S))
+        self.codex('--force',fail=True)
+        self.assertEqual(ins.inventory(self.a),ins.inventory(S))
     def test_mid_install_rollback(self):
-        self.cli('--target','all')
+        extra=self.tmp/'extra'
+        self.cli('--target','all','--dest',extra)
         self.newer()
         orig=ins.rename
         def fail_second(src,dst):
-            if dst==self.a and src.parent.name.startswith('.sw-stage-'):
+            if dst==extra/ins.NAME and src.parent.name.startswith('.sw-stage-'):
                 raise OSError("simulated rename failure")
             orig(src,dst)
-        args=argparse.Namespace(project=self.project,dest=[],target=['all'],force=True,migrate_legacy=False,dry_run=False,link=False)
+        args=argparse.Namespace(project=self.project,dest=[extra],target=['all'],force=True,migrate_legacy=False,dry_run=False,link=False)
         with patch.object(ins,'SK',self.src),patch.object(ins,'rename',fail_second):
             with self.assertRaisesRegex(OSError,'simulated'):
                 ins.install(args)
-        for f in [self.a,self.c]:
+        for f in [self.a,extra/ins.NAME]:
             self.assertEqual(ins.inventory(f),ins.inventory(S))
-        self.assertFalse(list(self.project.rglob('.sw-stage-*')))
+        self.assertFalse(list(self.tmp.rglob('.sw-stage-*')))
     def test_corrupt_postflight_rollback(self):
-        self.cl()
+        self.codex()
         self.newer()
         real=ins.inventory
         def broken(path):
-            if path==self.c:return {}
+            if path==self.a:return {}
             return real(path)
-        a=argparse.Namespace(project=self.project,dest=[],target=['claude'],force=True,migrate_legacy=False,dry_run=False,link=False)
+        a=argparse.Namespace(project=self.project,dest=[],target=['codex'],force=True,migrate_legacy=False,dry_run=False,link=False)
         with patch.object(ins,'SK',self.src),patch.object(ins,'inventory',broken):
             with self.assertRaises(ValueError):ins.install(a)
-        self.assertEqual(ins.inventory(self.c),real(S))
+        self.assertEqual(ins.inventory(self.a),real(S))
 
 class Doctor(unittest.TestCase):
     def e(self,extra=(),version='3.11.15',tools=None):

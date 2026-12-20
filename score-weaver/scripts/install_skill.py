@@ -1,4 +1,4 @@
-"""Install ScoreWeaver using staged copies and reversible upgrades. Python 3.8+."""
+"""Install the Codex edition of ScoreWeaver. For Claude Code use the claude-code branch."""
 import argparse
 import hashlib
 import os
@@ -13,7 +13,7 @@ import uuid
 
 SK = Path(__file__).resolve().parents[1]
 NAME = "score-weaver"
-ROOTS = {"claude": ".claude/skills", "codex": ".agents/skills", "agents": ".agents/skills"}
+ROOTS = {"codex": ".agents/skills", "agents": ".agents/skills"}
 REQUIRED = ("scripts/bootstrap.py", "scripts/runtime_paths.py", "scripts/prefetch.py", "SKILL.md", "agents/openai.yaml", "assets/viewer.html", "references/hosts.md",
             "references/parts.md", "references/commands.md", "references/review.md", "scripts/arrange.py",
             "scripts/fretted.py", "scripts/harmony.py", "scripts/hand_frames.py", "scripts/revisions.py",
@@ -82,6 +82,12 @@ def check_path(dst, source, force):
     # Resolve the parent only. A link at the leaf may be replaced without touching its target.
     if dst.name != NAME or not dst.is_absolute() or dst.parent.resolve() != dst.parent:
         raise ValueError("Unexpected destination: " + str(dst))
+    # --dest and legacy migrations must respect the same boundary as --target.
+    config = os.environ.get("CLAUDE_CONFIG_DIR")
+    location = (dst.parent.parent.name.casefold(), dst.parent.name.casefold())
+    if (location == (".claude", "skills") or
+            (config and dst.parent == (Path(config).expanduser() / "skills").resolve())):
+        raise ValueError("Claude Code skills directory. Use the claude-code branch: " + str(dst))
     if overlap(source, dst):
         raise ValueError("Source and destination overlap: " + str(dst))
     if not present(dst):
@@ -122,7 +128,7 @@ def plan(a):
     roots.extend(d.expanduser().resolve() for d in a.dest)
     destinations = [r / NAME for r in dict.fromkeys(roots)]
     if not destinations:
-        raise ValueError("Specify --target claude|codex|agents|all or --dest DIR")
+        raise ValueError("Specify --target codex or --dest DIR")
     legacy = []
     if a.migrate_legacy and ("codex" not in targets or not a.force):
         raise ValueError("--migrate-legacy needs --target codex (or all) and --force")
@@ -199,7 +205,8 @@ def install(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--target", action="append", choices=sorted(ROOTS) + ["all"], default=[])
+    p.add_argument("--target", action="append", choices=sorted(ROOTS) + ["all"], default=[],
+                   help="codex, agents and all install only this edition in .agents/skills")
     p.add_argument("--project", type=Path, help="Project root instead of home")
     p.add_argument("--dest", action="append", type=Path, default=[], help="Parent for score-weaver/")
     p.add_argument("--link", action="store_true", help="Link the live source for development")
