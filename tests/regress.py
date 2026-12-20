@@ -45,6 +45,14 @@ class Paths(unittest.TestCase):
         for args in (['--target','codex'],['--target','agents'],['--target','claude','--migrate-legacy']):
             self.assertIn('usage',self.cli(*args,fail=True))
         self.assertFalse(self.project.exists())
+    def test_codex_dest_rejected(self):
+        cfg=self.tmp/'custom config'
+        env=dict(os.environ,CODEX_HOME=str(cfg))
+        for root in (self.project/'.agents/skills',self.project/'.codex/skills',
+                     self.project/'.AGENTS/Skills',cfg/'skills'):
+            error=run(self.src/'scripts/install_skill.py','--dest',root,'--force',fail=True,env=env)
+            self.assertIn('Codex skills directory',error)
+            self.assertFalse(root.exists())
     def test_user_scope(self):
         home,cfg=self.tmp/'home',self.tmp/'cfg'
         env=dict(os.environ,HOME=str(home),USERPROFILE=str(home),CLAUDE_CONFIG_DIR=str(cfg))

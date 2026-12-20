@@ -82,6 +82,12 @@ def check_path(dst, source, force):
     # Resolve the parent only. A link at the leaf may be replaced without touching its target.
     if dst.name != NAME or not dst.is_absolute() or dst.parent.resolve() != dst.parent:
         raise ValueError("Unexpected destination: " + str(dst))
+    # Reject accidental cross-installs through --dest or a shared config folder.
+    config = os.environ.get("CODEX_HOME")
+    location = (dst.parent.parent.name.casefold(), dst.parent.name.casefold())
+    if (location in ((".agents", "skills"), (".codex", "skills")) or
+            (config and dst.parent == (Path(config).expanduser() / "skills").resolve())):
+        raise ValueError("Codex skills directory. Use the main branch: " + str(dst))
     if overlap(source, dst):
         raise ValueError("Source and destination overlap: " + str(dst))
     if not present(dst):
@@ -195,7 +201,8 @@ def install(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--target", action="append", choices=sorted(ROOTS) + ["all"], default=[])
+    p.add_argument("--target", action="append", choices=sorted(ROOTS) + ["all"], default=[],
+                   help="claude and all install only the Claude Code edition")
     p.add_argument("--project", type=Path, help="Project root (installs to PROJECT/.claude/skills) instead of the user directory")
     p.add_argument("--dest", action="append", type=Path, default=[], help="Parent for score-weaver/")
     p.add_argument("--link", action="store_true", help="Link the live source for development")

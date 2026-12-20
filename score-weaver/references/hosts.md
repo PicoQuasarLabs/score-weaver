@@ -4,6 +4,8 @@ This edition is maintained for Claude Code. Keep the score-weaver directory inta
 
 ## Install and upgrade
 
+Use [the claude-code branch](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) for this edition. Check `metadata.hosts` in `SKILL.md` for `claude-code` before installing. The [other edition](https://github.com/PicoQuasarLabs/score-weaver/tree/main) has its own installer and upgrade history. A matching version number alone does not identify the edition.
+
 Use the root install.py from this package for a new installation. It configures the managed runtime before publishing the skill. With an existing installation, the same command verifies matching files. For a requested version change, or to replace an older ScoreWeaver copy in the same place, add --upgrade. Use --project DIR for a project-only copy.
 
 ```text
@@ -19,7 +21,7 @@ python -B scripts/bootstrap.py --models
 uv run --no-project --python 3.11 python -B scripts/bootstrap.py --models
 ```
 
-The last two commands are alternatives. If model fetching is blocked, omit --models and explain the pending first-use downloads. Verify the runtime with scripts/bootstrap.py --check. The copy-only installer remains available for manual migrations and rollbacks.
+The last two commands are alternatives. If model fetching is blocked, omit --models and explain the pending first-use downloads. Verify the runtime with scripts/bootstrap.py --check. The copy-only installer limits `--target all` to this edition. It rejects the other app’s standard skills directories, including when given via `--dest`.
 
 - During upgrades, inspect the dry run (`--dry-run`) before committing. `--force` accepts only existing ScoreWeaver installations. The installer stages and compares file content, saves replaced directories in a timestamped .score-weaver-backups directory next to the skills folder (for example ~/.claude/.score-weaver-backups), outside Claude Code's skill discovery, then verifies installed bytes. On caught errors it restores changed targets. A power failure can still require manual recovery.
 - The Codex edition lives under ~/.agents/skills or ~/.codex/skills and is not touched by this installer. Both editions can share the same runtime cache (SCORE_WEAVER_CACHE).
