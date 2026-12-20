@@ -1,22 +1,25 @@
 ---
 name: score-weaver
 description: Transcribe musical performances from user-provided audio, video, or URLs. Detect instruments, separate requested parts, review pitch, voicings and string positions, and export timed scores, MIDI, optional synchronized playback or TAB. Also use for ScoreWeaver setup, dependency repair and diagnostics. 适用于自动识别乐器、多声部扒谱、分谱、弦位校对、和弦纠错和同步看谱。For speech transcription or music recommendations, use other workflows.
+argument-hint: "[audio, video or URL] [parts to extract]"
 metadata:
   version: "1.4.0"
-  hosts: "codex"
+  hosts: "claude-code"
 ---
 
 # ScoreWeaver · 多声部扒谱
 
-In Codex, use `$score-weaver 自动识别这段视频中的乐器，分别生成同步谱和 MIDI。` For one part, use `$score-weaver 只提取贝斯，生成同步谱和 MIDI。` See [Codex setup](references/hosts.md) for installation and upgrades.
+In Claude Code, use `/score-weaver 自动识别这段视频中的乐器，分别生成同步谱和 MIDI。` For one part, use `/score-weaver 只提取贝斯，生成同步谱和 MIDI。` A plain request that matches this description also loads the skill. See [Claude Code setup](references/hosts.md) for installation and upgrades.
 
 Produce reusable, source-timed music resources. Use the user's language. Do not request learner level or embed individual practice plans. If explicitly asked for teaching, derive it separately from the exported performance.
 
 ## Locate the tools
 
-SK is the directory containing this SKILL.md. Use the actual path loaded by Codex, independent of the working directory. Substitute the absolute path in quoted commands. For a read-only question about this skill, no media analysis or environment setup is needed.
+SK is the directory containing this SKILL.md: `${CLAUDE_SKILL_DIR}`. Claude Code substitutes that path in this file only, so replace SK with it in every command from the references, independent of the working directory. Quote it, since it may contain spaces or non-ASCII characters. If the placeholder appears unsubstituted, use the directory this SKILL.md was read from. For a read-only question about this skill, no media analysis or environment setup is needed.
 
-For installation or environment setup, run `python -B "SK/scripts/bootstrap.py" --models` from the installed copy and verify the reported interpreter with `-B "SK/scripts/bootstrap.py" --check`. This also works after Codex's skill-installer copied only this directory. See [setup](references/hosts.md) for the uv alternative and download failures. Do not create another registration.
+Run the commands with the Bash tool. On Windows it is Git Bash: use forward slashes, quote paths and call the selected interpreter by its full path. PowerShell syntax is in [commands](references/commands.md). Let long steps such as setup, separation or model download run in the background and wait for the notification instead of polling.
+
+For installation or environment setup, run `python -B "SK/scripts/bootstrap.py" --models` from the installed copy and verify the reported interpreter with `-B "SK/scripts/bootstrap.py" --check`. This also works when only this directory was copied into a skills folder. See [setup](references/hosts.md) for the uv alternative and download failures. Do not create a second copy under another skills folder.
 
 On Apple Silicon use native arm64 Python. If FFmpeg is missing and Homebrew installation is authorized, add --allow-brew to bootstrap.py. Intel Macs are unsupported.
 
@@ -43,4 +46,4 @@ Use a shell, FFmpeg and an isolated Python runtime (3.11 tested). On a new machi
 
 ## Parallel work (optional)
 
-For large jobs with authorized host-native workers, follow [parallel review](references/hosts.md#parallel-review). Otherwise review parts sequentially. Keep execution within the current host. Never infer cross-host or persistent tool permissions from an installation.
+Use Claude Code subagents only when the user asks for parallel work, then follow [parallel review](references/hosts.md#parallel-review). Otherwise review parts sequentially. Keep execution within the current Claude Code session. Never infer persistent tool permissions from an installation, and never edit settings.json permissions unless asked.

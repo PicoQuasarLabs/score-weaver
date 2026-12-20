@@ -121,14 +121,8 @@ def verify():
 
 
 def destination(project, upgrade):
-    base = (project or Path.home()).expanduser().resolve()
-    dst = base/".agents"/"skills"/installer.NAME
-    legacy = (base/".codex" if project else Path(os.environ.get("CODEX_HOME") or base/".codex").expanduser().resolve())/"skills"/installer.NAME
+    dst = installer.claude_home(project)/"skills"/installer.NAME
     expected = installer.inventory(installer.SK)
-    if installer.present(legacy) and legacy != dst and not installer.present(dst):
-        dst = legacy
-    elif legacy != dst and installer.present(legacy):
-        raise ValueError("Two skill copies found. Resolve the duplicate before installing.")
     if dst == installer.SK:
         return dst, False
     if dst.parent.resolve() != dst.parent:
@@ -147,7 +141,7 @@ def destination(project, upgrade):
 def main(install=False):
     parser = argparse.ArgumentParser(description=__doc__)
     if install:
-        parser.add_argument("--project",type=Path,help="Use a project skill directory instead of the user directory")
+        parser.add_argument("--project",type=Path,help="Install to PROJECT/.claude/skills instead of the user's Claude Code skills")
         parser.add_argument("--upgrade",action="store_true",help="Back up and replace a different recognized installation")
     parser.add_argument("--check",action="store_true",help="Check the managed environment without installing")
     parser.add_argument("--models",action="store_true",help="Preload models after runtime setup")
@@ -168,7 +162,7 @@ def main(install=False):
                     call(PY,"-B",HERE/"prefetch.py")
                 if change:
                     installer.install(argparse.Namespace(project=None,dest=[dst.parent],target=[],
-                        force=args.upgrade,migrate_legacy=False,link=False,dry_run=False))
+                        force=args.upgrade,link=False,dry_run=False))
         print(json.dumps(dict(python=str(PY),ready=ready,skill=str(dst),installed=change,
                               models_checked=args.models)))
     except (OSError,ValueError,RuntimeError,sp.CalledProcessError,StopIteration) as exc:

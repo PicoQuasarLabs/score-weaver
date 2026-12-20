@@ -1,7 +1,7 @@
 name: Clean installation
 on:
   push:
-    branches: [main, 'verify/**']
+    branches: [main, claude-code, 'verify/**']
     paths: ['install.*', 'score-weaver/**', 'tests/**', '.github/workflows/install.yml']
   workflow_dispatch:
 permissions:

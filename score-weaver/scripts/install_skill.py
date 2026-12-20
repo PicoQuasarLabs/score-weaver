@@ -1,4 +1,4 @@
-"""Install ScoreWeaver using staged copies and reversible upgrades. Python 3.8+."""
+"""Install ScoreWeaver for Claude Code using staged copies and reversible upgrades. Python 3.8+."""
 import argparse
 import hashlib
 import os
@@ -13,8 +13,8 @@ import uuid
 
 SK = Path(__file__).resolve().parents[1]
 NAME = "score-weaver"
-ROOTS = {"claude": ".claude/skills", "codex": ".agents/skills", "agents": ".agents/skills"}
-REQUIRED = ("scripts/bootstrap.py", "scripts/runtime_paths.py", "scripts/prefetch.py", "SKILL.md", "agents/openai.yaml", "assets/viewer.html", "references/hosts.md",
+ROOTS = {"claude": ".claude/skills"}
+REQUIRED = ("scripts/bootstrap.py", "scripts/runtime_paths.py", "scripts/prefetch.py", "SKILL.md", "assets/viewer.html", "references/hosts.md",
             "references/parts.md", "references/commands.md", "references/review.md", "scripts/arrange.py",
             "scripts/fretted.py", "scripts/harmony.py", "scripts/hand_frames.py", "scripts/revisions.py",
             "scripts/media_input.py", "scripts/align_audio.py", "scripts/render_midi.py", "scripts/review.py", "assets/review.html", "scripts/player.py", "scripts/verify.py",
@@ -110,29 +110,25 @@ def rename(src, dest):
         raise FileExistsError(str(dest))
     src.rename(dest)
 
+def claude_home(project=None):
+    """Claude Code reads user skills from CLAUDE_CONFIG_DIR (default ~/.claude), project skills from PROJECT/.claude."""
+    if project:
+        return Path(project).expanduser().resolve() / ".claude"
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")).expanduser().resolve()
+
 def plan(a):
     targets = list(ROOTS) if "all" in a.target else a.target
-    base = (a.project or Path.home()).expanduser().resolve()
     roots = []
     for name in targets:
-        root = base / ROOTS[name]
+        root = claude_home(a.project) / "skills"
         if root.resolve() != root:
             raise ValueError("Host directory is redirected. Inspect it and specify --dest explicitly: " + str(root))
         roots.append(root)
     roots.extend(d.expanduser().resolve() for d in a.dest)
     destinations = [r / NAME for r in dict.fromkeys(roots)]
     if not destinations:
-        raise ValueError("Specify --target claude|codex|agents|all or --dest DIR")
+        raise ValueError("Specify --target claude or --dest DIR")
     legacy = []
-    if a.migrate_legacy and ("codex" not in targets or not a.force):
-        raise ValueError("--migrate-legacy needs --target codex (or all) and --force")
-    if "codex" in targets or "agents" in targets:
-        old_base = base / ".codex" if a.project else Path(os.environ.get("CODEX_HOME") or (base / ".codex")).expanduser().resolve()
-        old = old_base / "skills" / NAME
-        if present(old) and old not in destinations:
-            if not a.migrate_legacy:
-                raise ValueError("Legacy installation found. Avoid duplicates by using --target codex --force --migrate-legacy: " + str(old))
-            legacy.append(old)
     todo = []
     for path in destinations + legacy:
         if path == SK and path not in legacy:
@@ -200,11 +196,10 @@ def install(a):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--target", action="append", choices=sorted(ROOTS) + ["all"], default=[])
-    p.add_argument("--project", type=Path, help="Project root instead of home")
+    p.add_argument("--project", type=Path, help="Project root (installs to PROJECT/.claude/skills) instead of the user directory")
     p.add_argument("--dest", action="append", type=Path, default=[], help="Parent for score-weaver/")
     p.add_argument("--link", action="store_true", help="Link the live source for development")
     p.add_argument("--force", action="store_true", help="Back up and replace recognized installations")
-    p.add_argument("--migrate-legacy", action="store_true", help="Archive a previous .codex/skills copy after installing .agents/skills")
     p.add_argument("--dry-run", action="store_true")
     try:
         install(p.parse_args())

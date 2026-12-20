@@ -24,9 +24,7 @@ class Paths(unittest.TestCase):
         self.src=self.tmp/'release'/ins.NAME
         shutil.copytree(S,self.src)
         self.project=self.tmp/'新 Project'
-        self.a=self.project/'.agents/skills'/ins.NAME
         self.c=self.project/'.claude/skills'/ins.NAME
-        self.old=self.project/'.codex/skills'/ins.NAME
         self.argv=['--project',self.project]
     def cli(self,*args,fail=False):
         return run(self.src/'scripts/install_skill.py',*self.argv,*args,fail=fail)
@@ -39,12 +37,24 @@ class Paths(unittest.TestCase):
     def test_dry(self):
         self.cli('--target','all','--dry-run')
         self.assertFalse(self.project.exists())
-    def test_codex_and_agents_only_one(self):
-        self.cli('--target','all','--target','agents')
-        self.assertTrue(self.a.exists() and self.c.exists())
-        self.assertFalse(self.old.exists())
+    def test_all_is_claude_only(self):
+        self.cli('--target','all','--target','claude')
+        self.assertEqual([p.name for p in self.project.iterdir()],['.claude'])
         self.assertEqual(ins.inventory(self.c),ins.inventory(self.src))
-        self.assertEqual(ins.inventory(self.a),ins.inventory(self.src))
+    def test_codex_options_rejected(self):
+        for args in (['--target','codex'],['--target','agents'],['--target','claude','--migrate-legacy']):
+            self.assertIn('usage',self.cli(*args,fail=True))
+        self.assertFalse(self.project.exists())
+    def test_user_scope(self):
+        home,cfg=self.tmp/'home',self.tmp/'cfg'
+        env=dict(os.environ,HOME=str(home),USERPROFILE=str(home),CLAUDE_CONFIG_DIR=str(cfg))
+        for want in (cfg/'skills'/ins.NAME,home/'.claude/skills'/ins.NAME):
+            # Dry run first so a wrong home never receives a real copy.
+            self.assertIn(str(want),run(self.src/'scripts/install_skill.py','--target','claude','--dry-run',env=env))
+            run(self.src/'scripts/install_skill.py','--target','claude',env=env)
+            self.assertEqual(ins.inventory(want),ins.inventory(self.src))
+            env.pop('CLAUDE_CONFIG_DIR',None)
+        self.assertFalse((home/'.agents').exists() or (cfg/'.claude').exists())
     def test_dest_renamed_source(self):
         alt=self.tmp/'download-111'
         shutil.copytree(S,alt)
@@ -77,21 +87,22 @@ class Paths(unittest.TestCase):
         run(inner/'scripts/install_skill.py','--dest',self.src.parent,'--force','--dry-run',fail=True)
     def test_noop_source(self):
         self.assertIn('skip',self.cli('--dest',self.src.parent,'--force'))
-    def test_migration(self):
-        shutil.copytree(S,self.old)
-        old=ins.inventory(self.old)
+    def test_upgrade_backup(self):
+        self.cl()
+        old=ins.inventory(self.c)
         self.newer()
-        self.cli('--target','codex','--force',fail=True)
-        self.cli('--target','codex','--force','--migrate-legacy')
-        self.assertFalse(self.old.exists())
-        self.assertEqual(ins.inventory(self.a),ins.inventory(self.src))
-        copies=list((self.project/'.codex/.score-weaver-backups').glob('*/score-weaver'))
+        self.cl('--force')
+        self.assertEqual(ins.inventory(self.c),ins.inventory(self.src))
+        copies=list((self.project/'.claude/.score-weaver-backups').glob('*/score-weaver'))
         self.assertEqual(1,len(copies))
         self.assertEqual(old,ins.inventory(copies[0]))
-    def test_no_unrequested_migration(self):
-        shutil.copytree(S,self.old)
+    def test_codex_copies_untouched(self):
+        others=[self.project/d/'skills'/ins.NAME for d in ('.codex','.agents')]
+        for o in others:shutil.copytree(S,o)
+        self.newer()
         self.cl()
-        self.assertTrue(self.old.is_dir() and not self.a.exists())
+        for o in others:self.assertEqual(ins.inventory(o),ins.inventory(S))
+        self.assertEqual(ins.inventory(self.c),ins.inventory(self.src))
     def test_link_to_copy(self):
         self.cl('--link')
         self.assertTrue(ins.pointer(self.c))
@@ -117,20 +128,21 @@ class Paths(unittest.TestCase):
         self.cl('--force',fail=True)
         self.assertEqual(ins.inventory(self.c),ins.inventory(S))
     def test_mid_install_rollback(self):
-        self.cli('--target','all')
+        extra=self.tmp/'extra'
+        self.cli('--target','all','--dest',extra)
         self.newer()
         orig=ins.rename
         def fail_second(src,dst):
-            if dst==self.a and src.parent.name.startswith('.sw-stage-'):
+            if dst==extra/ins.NAME and src.parent.name.startswith('.sw-stage-'):
                 raise OSError("simulated rename failure")
             orig(src,dst)
-        args=argparse.Namespace(project=self.project,dest=[],target=['all'],force=True,migrate_legacy=False,dry_run=False,link=False)
+        args=argparse.Namespace(project=self.project,dest=[extra],target=['all'],force=True,dry_run=False,link=False)
         with patch.object(ins,'SK',self.src),patch.object(ins,'rename',fail_second):
             with self.assertRaisesRegex(OSError,'simulated'):
                 ins.install(args)
-        for f in [self.a,self.c]:
+        for f in [self.c,extra/ins.NAME]:
             self.assertEqual(ins.inventory(f),ins.inventory(S))
-        self.assertFalse(list(self.project.rglob('.sw-stage-*')))
+        self.assertFalse(list(self.tmp.rglob('.sw-stage-*')))
     def test_corrupt_postflight_rollback(self):
         self.cl()
         self.newer()
@@ -138,7 +150,7 @@ class Paths(unittest.TestCase):
         def broken(path):
             if path==self.c:return {}
             return real(path)
-        a=argparse.Namespace(project=self.project,dest=[],target=['claude'],force=True,migrate_legacy=False,dry_run=False,link=False)
+        a=argparse.Namespace(project=self.project,dest=[],target=['claude'],force=True,dry_run=False,link=False)
         with patch.object(ins,'SK',self.src),patch.object(ins,'inventory',broken):
             with self.assertRaises(ValueError):ins.install(a)
         self.assertEqual(ins.inventory(self.c),real(S))

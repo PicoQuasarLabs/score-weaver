@@ -20,8 +20,7 @@ class Setup(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="ScoreWeaver 安装 ")
         self.addCleanup(t.cleanup)
         self.root = Path(t.name).resolve()
-        self.dst = self.root/".agents/skills/score-weaver"
-        self.legacy = self.root/".codex/skills/score-weaver"
+        self.dst = self.root/".claude/skills/score-weaver"
         self.cache = self.root/"cache"
         self.runtime = self.cache/"runtime-120"
         for key,value in (("HOME",self.cache),("RUNTIME",self.runtime),("PY",b.doctor.venv_python(self.runtime))):
@@ -67,18 +66,19 @@ class Setup(unittest.TestCase):
         with patch.object(b,"provision",return_value={}):
             self.run_setup("--upgrade")
         self.assertTrue((self.dst/"scripts/bootstrap.py").is_file())
-        self.assertEqual(len(list((self.root/".agents/.score-weaver-backups").glob("*/score-weaver"))),1)
+        self.assertEqual(len(list((self.root/".claude/.score-weaver-backups").glob("*/score-weaver"))),1)
 
-    def test_native_installer_location(self):
-        shutil.copytree(b.installer.SK,self.legacy)
-        self.assertEqual(b.destination(self.root,False),(self.legacy,False))
-        self.assertFalse(self.dst.exists())
+    def test_identical_copy(self):
+        shutil.copytree(b.installer.SK,self.dst)
+        self.assertEqual(b.destination(self.root,False),(self.dst,False))
 
-    def test_duplicate(self):
-        for p in (self.dst,self.legacy):
-            shutil.copytree(b.installer.SK,p)
-        with self.assertRaises(ValueError):
-            b.destination(self.root,True)
+    def test_user_scope(self):
+        home,config = self.root/"home",self.root/"config"
+        with patch.dict(os.environ,HOME=str(home),USERPROFILE=str(home),CLAUDE_CONFIG_DIR=str(config)):
+            self.assertEqual(b.destination(None,False),(config/"skills/score-weaver",True))
+            del os.environ["CLAUDE_CONFIG_DIR"]
+            self.assertEqual(b.destination(None,False),(home/".claude/skills/score-weaver",True))
+        self.assertFalse(home.exists() or config.exists())
 
     def test_unrelated_directory(self):
         self.dst.mkdir(parents=True)

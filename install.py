@@ -1,4 +1,4 @@
-"""Install the bundled Codex skill and prepare its isolated runtime."""
+"""Install the bundled Claude Code skill and prepare its isolated runtime."""
 import sys
 from pathlib import Path
 

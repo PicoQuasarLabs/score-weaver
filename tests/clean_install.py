@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="sw-check-") as tmp:
                       PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
     print(sys.platform, platform.machine(),flush=True)
     run(sys.executable,"-B","install.py","--project",project,"--allow-brew")
-    sk = project/".agents/skills/score-weaver"
+    sk = project/".claude/skills/score-weaver"
     assert (sk/"SKILL.md").is_file()
     cmd = [sys.executable,"-B",str(sk/"scripts/bootstrap.py"),"--check"]
     report = json.loads(subprocess.check_output(cmd).splitlines()[-1])
