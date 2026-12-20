@@ -219,6 +219,64 @@ class Cache(unittest.TestCase):
             self.assertEqual(len(list(Path(td).iterdir())),1)
             with patch.object(dp,'download',side_effect=AssertionError):
                 self.assertEqual(dp.cached(td,url,digest),files[0])
+    def test_peer_publishes_while_windows_locks_cache(self):
+        import detect_parts as dp
+        with tempfile.TemporaryDirectory() as td:
+            target=Path(td)/'shared.onnx'
+            raw=b'verified model'
+            url='https://example.invalid/shared.onnx'
+            digest=hashlib.sha256(raw).hexdigest()
+            blocked=[]
+            read=Path.read_bytes
+
+            def competing_writer(staged,dest):
+                self.assertEqual(dest,target)
+                self.assertFalse(target.exists(), 'must reuse a verified peer file')
+                target.write_bytes(raw)
+                raise PermissionError('concurrent replace')
+
+            def transient_read(path):
+                if path==target and path.exists() and not blocked:
+                    blocked.append(path)
+                    raise PermissionError('sharing violation on verification')
+                return read(path)
+
+            with patch.object(dp,'download',return_value=raw) as fetch, \
+                    patch.object(Path,'replace',competing_writer), \
+                    patch.object(Path,'read_bytes',transient_read):
+                self.assertEqual(dp.cached(td,url,digest),target)
+            fetch.assert_called_once_with(url)
+            self.assertEqual(blocked,[target])
+            self.assertEqual(target.read_bytes(),raw)
+            self.assertEqual(list(Path(td).iterdir()),[target])
+
+    def test_locked_cache_hit_stays_offline(self):
+        import detect_parts as dp
+        with tempfile.TemporaryDirectory() as td:
+            target=Path(td)/'existing.onnx'
+            raw=b'existing model'
+            target.write_bytes(raw)
+            with patch.object(dp,'download',side_effect=AssertionError('unnecessary fetch')), \
+                    patch.object(Path,'read_bytes',side_effect=[PermissionError('busy'),raw]):
+                result=dp.cached(td,'https://example.invalid/existing.onnx',hashlib.sha256(raw).hexdigest())
+            self.assertEqual(result,target)
+
+    def test_permanent_replace_error_preserves_old_file(self):
+        import detect_parts as dp
+        with tempfile.TemporaryDirectory() as td:
+            target=Path(td)/'locked.onnx'
+            target.write_bytes(b'old')
+            raw=b'replacement'
+            with patch.object(dp,'download',return_value=raw) as fetch, \
+                    patch.object(Path,'replace',side_effect=PermissionError('read-only')) as replace, \
+                    patch('time.sleep'):
+                with self.assertRaisesRegex(PermissionError,'read-only'):
+                    dp.cached(td,'https://example.invalid/locked.onnx',hashlib.sha256(raw).hexdigest())
+            self.assertLessEqual(replace.call_count,6)
+            fetch.assert_called_once()
+            self.assertEqual(target.read_bytes(),b'old')
+            self.assertEqual(list(Path(td).iterdir()),[target])
+
     def test_corrupt(self):
         import detect_parts as dp
         with tempfile.TemporaryDirectory() as td:
