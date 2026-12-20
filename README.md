@@ -1,15 +1,15 @@
 <h1 align="center">ScoreWeaver for Claude Code</h1>
 
-<p align="center"><a href="README.zh-CN.md" lang="zh-Hans">简体中文</a> · <strong>English</strong></p>
+<p align="center"><a href="README.zh-CN.md" lang="zh-Hans">简体中文</a> · <strong>English</strong> · <a href="https://github.com/PicoQuasarLabs/score-weaver/blob/main/README.md">Project home</a></p>
 
 <p align="center">Turn a recording or video into timed parts and MIDI. Follow the score and check individual notes against the audio.</p>
 
 | App | Source | Setup and examples | Invoke |
 | --- | --- | --- | --- |
 | **Claude Code** | [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) | [Claude Code guide](docs/claude-code/README.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/claude-code.zip) | `/score-weaver` |
-| **Codex** | [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main) | [Codex guide](https://github.com/PicoQuasarLabs/score-weaver/blob/main/docs/codex/README.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/main.zip) | `$score-weaver` |
+| **Codex** | [`codex`](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) | [Codex guide](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/docs/codex/README.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/codex.zip) | `$score-weaver` |
 
-This checkout installs **Claude Code** only. For Codex, switch to [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main).
+This checkout installs **Claude Code** only. For Codex, switch to [`codex`](https://github.com/PicoQuasarLabs/score-weaver/tree/codex).
 
 <p align="center">
   <img src="docs/assets/score-weaver.gif" width="932" alt="Guitar TAB scrolls with the music. Lime marks the current frets and teal previews the next fingering.">
@@ -29,7 +29,7 @@ Install the Claude Code edition of ScoreWeaver from https://github.com/PicoQuasa
 
 Use the same `claude-code` branch for upgrades. The [v1.4.0 release](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.4.0) is for Codex only.
 
-For manual setup, extract the matching source ZIP above and run `python -B install.py --models` in the folder containing `install.py`.
+For manual setup, extract the Claude Code ZIP above and run `python -B install.py --models` in the folder containing `install.py`.
 
 ## First transcription
 

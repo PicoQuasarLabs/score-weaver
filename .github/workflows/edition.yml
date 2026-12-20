@@ -1,9 +1,9 @@
 name: Edition and documentation
 on:
   push:
-    branches: [main, claude-code]
+    branches: [main, codex, claude-code]
   pull_request:
-    branches: [main, claude-code]
+    branches: [main, codex, claude-code]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +12,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: main
+          ref: ${{ (github.base_ref || github.ref_name) == 'main' && github.sha || 'main' }}
           persist-credentials: false
-      - run: python3 -B tests/check_edition.py
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: codex
+          ref: ${{ (github.base_ref || github.ref_name) == 'codex' && github.sha || 'codex' }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: claude-code
+          ref: ${{ (github.base_ref || github.ref_name) == 'claude-code' && github.sha || 'claude-code' }}
+          persist-credentials: false
+      - name: Check the public entry points against both source trees
+        run: python3 -B main/.github/scripts/check_navigation.py codex claude-code
+      - name: Check Codex registration
+        if: (github.base_ref || github.ref_name) == 'codex'
+        run: python3 -B codex/tests/check_edition.py --peer claude-code
+      - name: Check Claude Code registration
+        if: (github.base_ref || github.ref_name) == 'claude-code'
+        run: python3 -B claude-code/tests/check_edition.py --peer codex

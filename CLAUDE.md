@@ -4,7 +4,7 @@ This checkout contains the **Claude Code** edition. For review or development, k
 
 ## Select the source
 
-- For Claude Code setup, use [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) or the requested Claude Code revision. The existing `v1.4.0` release is for Codex. For Codex, follow [its AGENTS.md](https://github.com/PicoQuasarLabs/score-weaver/blob/main/AGENTS.md) in a separate checkout. Do not change a user's current branch or copy this skill to the other app.
+- For Claude Code setup, use [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) or the requested Claude Code revision. The existing `v1.4.0` release is for Codex. For Codex, follow [its AGENTS.md](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/AGENTS.md) in a separate checkout. Do not change a user's current branch or copy this skill to the other app.
 - If a link arrives without installation intent or the target edition is unclear, clarify the request. A development or review request needs no setup.
 - Use the current checkout when it matches, otherwise fetch the public source in a temporary directory. A [branch ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/claude-code.zip) works without Git. No personal credentials are needed. Locate `install.py` and `score-weaver/SKILL.md` together. Verify `metadata.hosts` is `claude-code` and check `metadata.version` against any requested version. Inspect the installer and explain the local CPU environment and model downloads before proceeding.
 

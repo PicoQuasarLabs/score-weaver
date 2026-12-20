@@ -1,15 +1,15 @@
 <h1 align="center">ScoreWeaver for Claude Code</h1>
 
-<p align="center"><strong>简体中文</strong> · <a href="README.md" lang="en">English</a></p>
+<p align="center"><strong>简体中文</strong> · <a href="README.md" lang="en">English</a> · <a href="https://github.com/PicoQuasarLabs/score-weaver/blob/main/README.zh-CN.md">返回项目首页</a></p>
 
 <p align="center">从一段演奏中提取分谱和 MIDI，跟着原声看谱，逐音复听。</p>
 
 | 使用环境 | 源码分支 | 安装与使用 | 调用 |
 | --- | --- | --- | --- |
 | **Claude Code** | [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) | [Claude Code 指南](docs/claude-code/README.zh-CN.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/claude-code.zip) | `/score-weaver` |
-| **Codex** | [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main) | [Codex 指南](https://github.com/PicoQuasarLabs/score-weaver/blob/main/docs/codex/README.zh-CN.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/main.zip) | `$score-weaver` |
+| **Codex** | [`codex`](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) | [Codex 指南](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/docs/codex/README.zh-CN.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/codex.zip) | `$score-weaver` |
 
-当前分支的安装器只安装 **Claude Code 版**。使用 Codex 请切换到 [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main)。
+当前分支的安装器只安装 **Claude Code 版**。使用 Codex 请切换到 [`codex`](https://github.com/PicoQuasarLabs/score-weaver/tree/codex)。
 
 <p align="center">
   <img src="docs/assets/score-weaver.gif" width="932" alt="六线谱跟随演奏滚动，指板以亮绿色显示当前落指，以青色预告下一音">
@@ -29,7 +29,7 @@
 
 升级也请使用 `claude-code` 分支。[v1.4.0 发布包](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.4.0) 仅适用于 Codex。
 
-手动安装请下载表格中对应的 ZIP，解压后在含 `install.py` 的目录运行 `python -B install.py --models`。
+手动安装请下载表格中的 Claude Code ZIP，解压后在含 `install.py` 的目录运行 `python -B install.py --models`。
 
 ## 第一次使用
 

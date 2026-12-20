@@ -4,7 +4,7 @@ This edition is maintained for Claude Code. Keep the score-weaver directory inta
 
 ## Install and upgrade
 
-Use [the claude-code branch](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) for this edition. Check `metadata.hosts` in `SKILL.md` for `claude-code` before installing. The [other edition](https://github.com/PicoQuasarLabs/score-weaver/tree/main) has its own installer and upgrade history. A matching version number alone does not identify the edition.
+Use [the claude-code branch](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) for this edition. Check `metadata.hosts` in `SKILL.md` for `claude-code` before installing. The [other edition](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) has its own installer and upgrade history. A matching version number alone does not identify the edition.
 
 Use the root install.py from this package for a new installation. It configures the managed runtime before publishing the skill. With an existing installation, the same command verifies matching files. For a requested version change, or to replace an older ScoreWeaver copy in the same place, add --upgrade. Use --project DIR for a project-only copy.
 

@@ -87,7 +87,7 @@ def check_path(dst, source, force):
     location = (dst.parent.parent.name.casefold(), dst.parent.name.casefold())
     if (location in ((".agents", "skills"), (".codex", "skills")) or
             (config and dst.parent == (Path(config).expanduser() / "skills").resolve())):
-        raise ValueError("Codex skills directory. Use the main branch: " + str(dst))
+        raise ValueError("Codex skills directory. Use the codex branch: " + str(dst))
     if overlap(source, dst):
         raise ValueError("Source and destination overlap: " + str(dst))
     if not present(dst):

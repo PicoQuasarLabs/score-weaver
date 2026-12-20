@@ -4,7 +4,7 @@
   <strong>简体中文</strong> · <a href="README.md" lang="en">English</a>
 </p>
 
-[返回版本选择](../../README.zh-CN.md) · [claude-code](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) · [SKILL.md](../../score-weaver/SKILL.md)
+[返回版本选择](https://github.com/PicoQuasarLabs/score-weaver/blob/main/README.zh-CN.md) · [本版首页](../../README.zh-CN.md) · [claude-code](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) · [SKILL.md](../../score-weaver/SKILL.md)
 
 <p align="center">
   <a href="#在-claude-code-中安装">安装</a> ·

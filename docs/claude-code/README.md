@@ -4,7 +4,7 @@
   <a href="README.zh-CN.md" lang="zh-Hans">简体中文</a> · <strong>English</strong>
 </p>
 
-[Choose an edition](../../README.md) · [claude-code](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) · [SKILL.md](../../score-weaver/SKILL.md)
+[Choose an edition](https://github.com/PicoQuasarLabs/score-weaver/blob/main/README.md) · [Edition home](../../README.md) · [claude-code](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) · [SKILL.md](../../score-weaver/SKILL.md)
 
 <p align="center">
   <a href="#install-with-claude-code">Install</a> ·
