@@ -1,5 +1,6 @@
 """Audio-only shortlist of instrument tags, not a separation or a score."""
 from pathlib import Path
+import time
 import argparse, json, shutil, subprocess, urllib.request, hashlib, tempfile, os
 import numpy as np
 import onnxruntime as ort
@@ -25,11 +26,33 @@ def download(url):
         if proc.returncode:raise error
         return proc.stdout
 
+def _use_cache(path, digest, staged=None):
+    """Reuse verified bytes or publish a verified download after a short sharing conflict."""
+    for attempt in range(6):
+        try:
+            # On Windows a competing replace can block even the verification read.
+            # Recheck first, so a successful peer never needs another replacement.
+            try:
+                current = hashlib.sha256(path.read_bytes()).hexdigest()
+            except FileNotFoundError:
+                current = None
+            if current == digest:
+                return True
+            if staged is None:
+                return False
+            staged.replace(path)
+            return True
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(0.01 * 2**attempt)
+
+
 def cached(folder,url,digest):
     folder=Path(folder).expanduser()
     folder.mkdir(parents=True,exist_ok=True)
     path=folder/url.split("/")[-1]
-    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest()==digest:
+    if _use_cache(path, digest):
         return path
     blob=download(url)
     if hashlib.sha256(blob).hexdigest()!=digest:raise ValueError("Check model version: "+path.name)
@@ -37,10 +60,7 @@ def cached(folder,url,digest):
         part=Path(handle.name)
     try:
         part.write_bytes(blob)
-        try:
-            part.replace(path)
-        except PermissionError:
-            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=digest:raise
+        _use_cache(path, digest, part)
     finally:
         part.unlink(missing_ok=True)
     return path
