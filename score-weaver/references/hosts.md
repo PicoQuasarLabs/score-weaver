@@ -4,7 +4,7 @@ This release is maintained and tested for Codex. Keep the score-weaver directory
 
 ## Install and upgrade
 
-Use [the main branch](https://github.com/PicoQuasarLabs/score-weaver/tree/main) for this edition. Check `metadata.hosts` in `SKILL.md` for `codex` before installing. The [other edition](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) has its own installer and upgrade history. A matching version number alone does not identify the edition.
+Use [the codex branch](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) for this edition. Check `metadata.hosts` in `SKILL.md` for `codex` before installing. The [other edition](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) has its own installer and upgrade history. A matching version number alone does not identify the edition.
 
 Use the root install.py from a fresh checkout for a new installation. It configures the managed runtime before publishing the skill. With an existing installation, the same command verifies matching files. For a requested version change add --upgrade. Existing copies under CODEX_HOME/skills or ~/.codex/skills are updated in place. Resolve duplicate copies first. Use --project DIR for a project-only copy.
 

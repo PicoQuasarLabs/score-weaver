@@ -1,15 +1,15 @@
-<h1 align="center">ScoreWeaver</h1>
+<h1 align="center">ScoreWeaver for Codex</h1>
 
-<p align="center"><a href="README.zh-CN.md" lang="zh-Hans">简体中文</a> · <strong>English</strong></p>
+<p align="center"><a href="README.zh-CN.md" lang="zh-Hans">简体中文</a> · <strong>English</strong> · <a href="https://github.com/PicoQuasarLabs/score-weaver/blob/main/README.md">Project home</a></p>
 
 <p align="center">Turn a recording or video into timed parts and MIDI. Follow the score and check individual notes against the audio.</p>
 
 | App | Source | Setup and examples | Invoke |
 | --- | --- | --- | --- |
-| **Codex** | [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main) | [Codex guide](docs/codex/README.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/main.zip) | `$score-weaver` |
+| **Codex** | [`codex`](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) | [Codex guide](docs/codex/README.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/codex.zip) | `$score-weaver` |
 | **Claude Code** | [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) | [Claude Code guide](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/docs/claude-code/README.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/claude-code.zip) | `/score-weaver` |
 
-The two editions are developed and released independently. The installer on `main` is for **Codex**. Use [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) for Claude Code.
+This checkout installs **Codex** only. For Claude Code, switch to [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code).
 
 <p align="center">
   <img src="docs/assets/score-weaver.gif" width="932" alt="Guitar TAB scrolls with the music. Lime marks the current frets and teal previews the next fingering.">
@@ -24,33 +24,19 @@ Copy the matching request into a session with network and local terminal access.
 ### Install with Codex
 
 ```text
-Install the Codex edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/main and verify the skill path and models.
+Install the Codex edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/codex and verify the skill path and models.
 ```
 
-### Install with Claude Code
+Use `codex` for upgrades, including older installs from `main`. The [v1.4.0 release](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.4.0) is for Codex only.
 
-```text
-Install the Claude Code edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code and verify the skill path and models.
-```
-
-Both editions can coexist. Upgrade from the branch you installed. The [v1.4.0 release](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.4.0) is for Codex only.
-
-For manual setup, extract the matching source ZIP above and run `python -B install.py --models` in the folder containing `install.py`.
+For manual setup, extract the Codex ZIP above and run `python -B install.py --models` in the folder containing `install.py`.
 
 ## First transcription
 
 Attach a recording you have permission to use. Try a 10 to 30 second excerpt first.
 
-**Codex**
-
 ```text
 $score-weaver Extract only the bass. Export MIDI and a synchronized player. Flag uncertain pitches for listening.
-```
-
-**Claude Code**
-
-```text
-/score-weaver Extract only the bass. Export MIDI and a synchronized player. Flag uncertain pitches for listening.
 ```
 
 You can also ask for automatic instrument detection or select the lead guitar and have ScoreWeaver find the remaining parts.
@@ -63,6 +49,6 @@ Loop a phrase and compare the mix, the isolated part and the written pitches. Ch
 
 Analysis runs locally. Check media, filenames, video frames and listening notes before sharing. The [MIT license](LICENSE) covers the code and documentation. [Separate terms](docs/codex/README.md#license-and-privacy) apply to models and third-party dependencies.
 
-[Setup and troubleshooting](docs/codex/README.md#platforms-and-separate-setup) · [Branches and contributions](CONTRIBUTING.md) · [Installation tests](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml?query=branch%3Amain)
+[Setup and troubleshooting](docs/codex/README.md#platforms-and-separate-setup) · [Branches and contributions](https://github.com/PicoQuasarLabs/score-weaver/blob/main/CONTRIBUTING.md) · [Installation tests](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml?query=branch%3Acodex)
 
 PicoQuasar Labs · Created by PicoQuasar

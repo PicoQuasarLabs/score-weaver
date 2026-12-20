@@ -4,7 +4,7 @@
   <a href="README.zh-CN.md" lang="zh-Hans">简体中文</a> · <strong>English</strong>
 </p>
 
-[Choose an edition](../../README.md) · [main](https://github.com/PicoQuasarLabs/score-weaver/tree/main) · [SKILL.md](../../score-weaver/SKILL.md)
+[Choose an edition](https://github.com/PicoQuasarLabs/score-weaver/blob/main/README.md) · [Edition home](../../README.md) · [codex](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) · [SKILL.md](../../score-weaver/SKILL.md)
 
 <p align="center">
   <a href="#install-with-codex">Install</a> ·
@@ -17,24 +17,24 @@
 
 ## Install with Codex
 
-Use the `main` branch. A new install goes to `~/.agents/skills/score-weaver`. The installer can upgrade an existing copy in `$CODEX_HOME/skills/score-weaver` or `~/.codex/skills/score-weaver` in place.
+Use the `codex` branch. A new install goes to `~/.agents/skills/score-weaver`. The installer can upgrade an existing copy in `$CODEX_HOME/skills/score-weaver` or `~/.codex/skills/score-weaver` in place. If you originally used `main`, use `codex` for upgrades.
 
 Send this to Codex in a session with network and local terminal access.
 
 ```text
-Install the Codex edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/main and verify the skill path and models.
+Install the Codex edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/codex and verify the skill path and models.
 ```
 
 For an existing installation, upgrade from the same branch. The installer backs up recognized copies before replacement.
 
 ```text
-Upgrade the Codex edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/main and verify the version and models.
+Upgrade the Codex edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/codex and verify the version and models.
 ```
 
 For manual setup, clone this branch and run the repository commands from the checkout root.
 
 ```sh
-git clone --branch main --single-branch https://github.com/PicoQuasarLabs/score-weaver.git score-weaver-codex
+git clone --branch codex --single-branch https://github.com/PicoQuasarLabs/score-weaver.git score-weaver-codex
 cd score-weaver-codex
 python -B install.py --models
 ```

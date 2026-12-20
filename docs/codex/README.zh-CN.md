@@ -4,7 +4,7 @@
   <strong>简体中文</strong> · <a href="README.md" lang="en">English</a>
 </p>
 
-[返回版本选择](../../README.zh-CN.md) · [main](https://github.com/PicoQuasarLabs/score-weaver/tree/main) · [SKILL.md](../../score-weaver/SKILL.md)
+[返回版本选择](https://github.com/PicoQuasarLabs/score-weaver/blob/main/README.zh-CN.md) · [本版首页](../../README.zh-CN.md) · [codex](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) · [SKILL.md](../../score-weaver/SKILL.md)
 
 <p align="center">
   <a href="#把仓库链接发给-codex">安装</a> ·
@@ -17,24 +17,24 @@
 
 ## 把仓库链接发给 Codex
 
-本指南对应 `main` 分支。首次安装默认使用 `~/.agents/skills/score-weaver`，已有的 `$CODEX_HOME/skills/score-weaver` 或 `~/.codex/skills/score-weaver` 可原地升级。
+本指南对应 `codex` 分支。首次安装默认使用 `~/.agents/skills/score-weaver`，已有的 `$CODEX_HOME/skills/score-weaver` 或 `~/.codex/skills/score-weaver` 可原地升级。旧版从 `main` 安装的用户也请从 `codex` 升级。
 
 请把下面这句话发给能联网并使用本机终端的 Codex。
 
 ```text
-请从 https://github.com/PicoQuasarLabs/score-weaver/tree/main 安装并配置 ScoreWeaver 的 Codex 版，核对技能路径和模型状态。
+请从 https://github.com/PicoQuasarLabs/score-weaver/tree/codex 安装并配置 ScoreWeaver 的 Codex 版，核对技能路径和模型状态。
 ```
 
 如果已经装过，请从同一分支升级。安装器会先备份能识别的旧版。
 
 ```text
-请从 https://github.com/PicoQuasarLabs/score-weaver/tree/main 升级 ScoreWeaver 的 Codex 版，核对安装版本和模型状态。
+请从 https://github.com/PicoQuasarLabs/score-weaver/tree/codex 升级 ScoreWeaver 的 Codex 版，核对安装版本和模型状态。
 ```
 
 手动安装请先克隆对应分支，下面的仓库命令都在克隆目录中执行。
 
 ```sh
-git clone --branch main --single-branch https://github.com/PicoQuasarLabs/score-weaver.git score-weaver-codex
+git clone --branch codex --single-branch https://github.com/PicoQuasarLabs/score-weaver.git score-weaver-codex
 cd score-weaver-codex
 python -B install.py --models
 ```

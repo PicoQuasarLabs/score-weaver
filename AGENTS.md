@@ -1,12 +1,12 @@
 # ScoreWeaver for Codex
 
-This checkout contains the **Codex** edition. For review or development, keep work scoped to the requested edition and do not install on the user's machine. See [branch and test guidance](CONTRIBUTING.md).
+This checkout contains the **Codex** edition. For review or development, keep work scoped to the requested edition and do not install on the user's machine. See [branch and test guidance](https://github.com/PicoQuasarLabs/score-weaver/blob/main/CONTRIBUTING.md).
 
 ## Select the source
 
-- For Codex setup, use [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main) or the requested Codex revision. The original `v1.4.0` tag identifies the Codex release. For Claude Code, follow [its CLAUDE.md](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/CLAUDE.md) in a separate checkout. Do not change a user's current branch or copy this skill to the other app.
+- For Codex setup, use [`codex`](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) or the requested Codex revision. The original `v1.4.0` tag identifies the Codex release. For Claude Code, follow [its CLAUDE.md](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/CLAUDE.md) in a separate checkout. Do not change a user's current branch or copy this skill to the other app.
 - If a link arrives without installation intent or the target edition is unclear, clarify the request. A development or review request needs no setup.
-- Use the current checkout when it matches, otherwise fetch the public source in a temporary directory. A [branch ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/main.zip) works without Git. No personal credentials are needed. Locate `install.py` and `score-weaver/SKILL.md` together. Verify `metadata.hosts` is `codex` and check `metadata.version` against any requested version. Inspect the installer and explain the local CPU environment and model downloads before proceeding.
+- Use the current checkout when it matches, otherwise fetch the public source in a temporary directory. A [branch ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/codex.zip) works without Git. No personal credentials are needed. Locate `install.py` and `score-weaver/SKILL.md` together. Verify `metadata.hosts` is `codex` and check `metadata.version` against any requested version. Inspect the installer and explain the local CPU environment and model downloads before proceeding.
 
 ## Install or upgrade
 
