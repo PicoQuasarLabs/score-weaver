@@ -2,14 +2,19 @@
 
 <p align="center"><a href="README.zh-CN.md" lang="zh-Hans">简体中文</a> · <strong>English</strong></p>
 
-<p align="center">Turn a recording or video into timed parts and MIDI. Follow the score and check individual notes against the audio.</p>
+<p align="center">
+  <strong>Multi-part transcription and synchronized practice</strong><br>
+  Turn a recording or video into timed parts and MIDI. Follow the score and check individual notes against the audio.
+</p>
 
-| App | Source | Setup and examples | Invoke |
-| --- | --- | --- | --- |
-| **Codex** | [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main) | [Codex guide](docs/codex/README.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/main.zip) | `$score-weaver` |
-| **Claude Code** | [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) | [Claude Code guide](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/docs/claude-code/README.md) · [ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/claude-code.zip) | `/score-weaver` |
+## Choose your edition
 
-The two editions are developed and released independently. The installer on `main` is for **Codex**. Use [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) for Claude Code.
+| App | Invoke | Guide | Source branch | Manual download |
+| --- | --- | --- | --- | --- |
+| **Codex** | `$score-weaver` | [Codex guide](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/docs/codex/README.md) | [`codex`](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) | [Codex ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/codex.zip) |
+| **Claude Code** | `/score-weaver` | [Claude Code guide](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/docs/claude-code/README.md) | [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) | [Claude Code ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/claude-code.zip) |
+
+`main` is the project home. Its default ZIP contains documentation and maintenance files only. **Choose an edition above to install.** Both editions can coexist and upgrade independently.
 
 <p align="center">
   <img src="docs/assets/score-weaver.gif" width="932" alt="Guitar TAB scrolls with the music. Lime marks the current frets and teal previews the next fingering.">
@@ -19,12 +24,12 @@ The two editions are developed and released independently. The installer on `mai
 
 ## Installation
 
-Copy the matching request into a session with network and local terminal access. Allow several GB for the first setup. Supported platforms are Windows x64 and macOS 14+ on Apple Silicon.
+Send the matching request to a session with network and local terminal access. Allow several GB for the first setup. Supported platforms are Windows x64 and macOS 14+ on Apple Silicon.
 
 ### Install with Codex
 
 ```text
-Install the Codex edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/main and verify the skill path and models.
+Install the Codex edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/codex and verify the skill path and models.
 ```
 
 ### Install with Claude Code
@@ -33,36 +38,38 @@ Install the Codex edition of ScoreWeaver from https://github.com/PicoQuasarLabs/
 Install the Claude Code edition of ScoreWeaver from https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code and verify the skill path and models.
 ```
 
-Both editions can coexist. Upgrade from the branch you installed. The [v1.4.0 release](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.4.0) is for Codex only.
+**Manual setup** — Extract the matching ZIP and run `python -B install.py --models` in the folder containing `install.py`.
 
-For manual setup, extract the matching source ZIP above and run `python -B install.py --models` in the folder containing `install.py`.
+**Existing users** — Codex installations from the former `main` still work. For your next upgrade, get a fresh `codex` checkout and run `python -B install.py --models --upgrade` with the same installation scope. For a project install, include the original `--project DIR`. Claude Code stays on `claude-code`. The historical [v1.4.0 release](https://github.com/PicoQuasarLabs/score-weaver/releases/tag/v1.4.0) is for Codex only.
 
 ## First transcription
 
 Attach a recording you have permission to use. Try a 10 to 30 second excerpt first.
 
-**Codex**
+**Codex · Select one part**
 
 ```text
 $score-weaver Extract only the bass. Export MIDI and a synchronized player. Flag uncertain pitches for listening.
 ```
 
-**Claude Code**
+**Claude Code · Identify instruments**
 
 ```text
-/score-weaver Extract only the bass. Export MIDI and a synchronized player. Flag uncertain pitches for listening.
+/score-weaver Identify the instruments. Export a score and MIDI for each separable part and make one synchronized player with a part selector.
 ```
 
-You can also ask for automatic instrument detection or select the lead guitar and have ScoreWeaver find the remaining parts.
+Both requests work in either edition. Use the invocation prefix for your app.
 
 ## Review notes by ear
 
-Loop a phrase and compare the mix, the isolated part and the written pitches. Check chord shapes and string positions before accepting edits. Automatic transcriptions are drafts. Two guitars may share a track. See [review examples](docs/codex/README.md#review-notes-by-ear) and [output files](docs/codex/README.md#output-files).
+Loop a phrase and compare the mix, the isolated part and the written pitches. Check chord shapes and string positions before accepting edits. Automatic transcriptions are drafts. Two guitars may share a track. You can export your listening notes separately.
+
+[Review in Codex](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/docs/codex/README.md#review-notes-by-ear) · [Review in Claude Code](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/docs/claude-code/README.md#review-notes-by-ear)
 
 ## License and privacy
 
-Analysis runs locally. Check media, filenames, video frames and listening notes before sharing. The [MIT license](LICENSE) covers the code and documentation. [Separate terms](docs/codex/README.md#license-and-privacy) apply to models and third-party dependencies.
+Analysis runs locally. Check audio, filenames, video frames and listening notes before sharing. The [MIT license](LICENSE) covers the code and documentation. See the separate terms for models and dependencies in the [Codex guide](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/docs/codex/README.md#license-and-privacy) and [Claude Code guide](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/docs/claude-code/README.md#license-and-privacy).
 
-[Setup and troubleshooting](docs/codex/README.md#platforms-and-separate-setup) · [Branches and contributions](CONTRIBUTING.md) · [Installation tests](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml?query=branch%3Amain)
+[Branches and contributions](CONTRIBUTING.md) · [Codex installation tests](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml?query=branch%3Acodex) · [Claude Code installation tests](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml?query=branch%3Aclaude-code)
 
 PicoQuasar Labs · Created by PicoQuasar

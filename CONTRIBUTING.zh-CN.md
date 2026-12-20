@@ -1,34 +1,40 @@
 # 维护 ScoreWeaver
 
-[English](CONTRIBUTING.md) · [返回仓库首页](README.zh-CN.md)
+[English](CONTRIBUTING.md) · [返回项目首页](README.zh-CN.md)
 
-## 先选分支
+## 选择开发基线和 PR 目标
 
-| 修改范围 | 开发基线和 PR 目标 | 安装说明 | 使用指南 |
-| --- | --- | --- | --- |
-| Codex 或仓库首页 | [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main) | [AGENTS.md](AGENTS.md) | [Codex](docs/codex/README.zh-CN.md) |
-| Claude Code | [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) | [CLAUDE.md](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/CLAUDE.md) | [Claude Code](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/docs/claude-code/README.zh-CN.md) |
+| 修改范围 | 目标分支 | 入口 |
+| --- | --- | --- |
+| 项目首页、版本导航、跨分支检查 | [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main) | [README](README.zh-CN.md) · [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) |
+| Codex 技能、安装、示例和测试 | [`codex`](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) | [AGENTS.md](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/AGENTS.md) · [使用指南](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/docs/codex/README.zh-CN.md) |
+| Claude Code 技能、安装、示例和测试 | [`claude-code`](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) | [CLAUDE.md](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/CLAUDE.md) · [使用指南](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/docs/claude-code/README.zh-CN.md) |
 
-两个分支各有完整的 `score-weaver/`、安装器和测试，开发、升级和发布可以各自进行。两边都需要的修复，只移植相关改动并分别验证。直接整支合并会覆盖各自的技能说明、注册和升级逻辑。
+`main` 是默认分支，只维护公共入口。原来的 Codex 代码和提交历史在 `codex` 上延续。旧仓库更新前请把未完成的工作保存在自己的分支上。后续 Codex 开发从 `origin/codex` 开始。
 
-需要同时开发时，建议用两个工作目录。例如，当前仓库在 `main` 上，且 `origin/claude-code` 已更新，可在相邻目录新建 Claude Code 工作分支。
+两版独立开发，通用修复按需移植并分别验证。整支合并容易覆盖各自的注册、安装和发版逻辑。创建 PR 时请检查目标分支。
+
+## 同时开发两版
+
+以下示例从干净的 `main` 工作目录开始，远程仓库名为 `origin`。两个版本分别放在相邻的工作目录，最后一条命令检查三个目录间的链接。
 
 ```sh
-git worktree add -b fix/claude-example ../score-weaver-claude origin/claude-code
+git fetch origin
+git worktree add -b work/codex ../score-weaver-codex origin/codex
+git worktree add -b work/claude-code ../score-weaver-claude-code origin/claude-code
+python -B .github/scripts/check_navigation.py ../score-weaver-codex ../score-weaver-claude-code
 ```
 
-## 文件分工
+维护 `main` 时同步更新中英文首页与语言切换链接。源码、ZIP 和详细指南都指向明确的版本分支。每版自行维护 `docs/<版本目录>/`、安装器和完整的 `score-weaver/`。技能包内保留许可证、脚本、参考文档和 HTML 资源。Codex 包含 `agents/openai.yaml`，Claude Code 保留自己的技能元数据。
 
-- 根目录中英文 README 负责选版和快速上手，跨版本链接写明分支。详细步骤放在各分支的 `docs/<版本目录>/` 下，中英文同步修改。同一分支内使用相对链接。
-- `score-weaver/` 可单独安装，保留其中的许可证、脚本、参考文档和 HTML 资源。仓库安装入口、测试和使用指南留在技能包外。Codex 保留 `agents/openai.yaml`，Claude Code 保留自己的元数据和路径处理。
-- 仅在对应版本调整安装路径、注册和备份逻辑。不要顺带向另一款工具注册技能。运行环境兼容时可以复用缓存。
+## 验证
 
-## 提交前检查
+- [导航检查](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/edition.yml)用待验证的提交和另外两个分支检查链接、锚点与安装入口。每个版本还在自己的根目录运行 `python -B tests/check_edition.py`，验证本地链接并在临时项目中注册技能。
+- [全新安装测试](https://github.com/PicoQuasarLabs/score-weaver/actions/workflows/install.yml)在版本分支的安装器、技能包或测试改动时运行，覆盖 Windows 和 Apple 芯片 Mac。在 `main` 手动触发可验证两版，在版本分支触发只验证该版。升级测试使用临时项目，核对另一版文件内容保持不变。
+- [Codex 检查步骤](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/docs/codex/README.zh-CN.md#验证) · [Claude Code 检查步骤](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/docs/claude-code/README.zh-CN.md#验证)
 
-在当前分支的仓库根目录运行 `python -B tests/check_edition.py`，检查文档、元数据和注册路径。涉及安装器或扒谱流程时，再按对应指南验证。[Codex 检查步骤](docs/codex/README.zh-CN.md#验证) · [Claude Code 检查步骤](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/docs/claude-code/README.zh-CN.md#验证)。测试安装使用临时项目，升级一版后核对另一版文件内容保持不变。
+## 发布
 
-## 发布与版本
+在对应版本分支上给已验证的提交打标签，核对源码和安装包中的 `metadata.hosts` 与 `metadata.version`。保留已有的 Codex 标签 `v1.1.1`、`v1.2.0`、`v1.3.0` 和 `v1.4.0`。新标签可用 `codex-vX.Y.Z` 和 `claude-code-vX.Y.Z`，压缩包名称也要标明版本归属。两个版本可以各自发版。
 
-分别核对源码和安装包中 `metadata.hosts` 与 `metadata.version`。已有的 `v1.1.1`、`v1.2.0`、`v1.3.0` 和 `v1.4.0` 标签属于 Codex，保留原标签与附件。后续新标签和压缩包名称带上版本归属，例如 `codex-vX.Y.Z` 和 `claude-code-vX.Y.Z`。两个版本可以独立发版。下载链接指向具体分支或标签，避免把用户引到另一版的最新发布。
-
-打包时只取已纳入版本控制的源文件，排除个人录音、模型缓存、凭据、生成的乐谱和本机设置。
+打包时只取已纳入版本控制的源文件，排除凭据、录音、模型缓存、生成的乐谱和本机设置。

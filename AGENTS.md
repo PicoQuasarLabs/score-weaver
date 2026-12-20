@@ -1,28 +1,12 @@
-# ScoreWeaver for Codex
+# ScoreWeaver setup from Codex
 
-This checkout contains the **Codex** edition. For review or development, keep work scoped to the requested edition and do not install on the user's machine. See [branch and test guidance](CONTRIBUTING.md).
+This is the `main` overview. It contains no skill or installer. For review and development, leave the user's installation unchanged and see [the branch guide](CONTRIBUTING.md).
 
-## Select the source
+For an installation or upgrade, honor the requested app. A request to install ScoreWeaver in this Codex session defaults to Codex. If the app is unclear, clarify it. A link alone is insufficient installation intent.
 
-- For Codex setup, use [`main`](https://github.com/PicoQuasarLabs/score-weaver/tree/main) or the requested Codex revision. The original `v1.4.0` tag identifies the Codex release. For Claude Code, follow [its CLAUDE.md](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/CLAUDE.md) in a separate checkout. Do not change a user's current branch or copy this skill to the other app.
-- If a link arrives without installation intent or the target edition is unclear, clarify the request. A development or review request needs no setup.
-- Use the current checkout when it matches, otherwise fetch the public source in a temporary directory. A [branch ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/main.zip) works without Git. No personal credentials are needed. Locate `install.py` and `score-weaver/SKILL.md` together. Verify `metadata.hosts` is `codex` and check `metadata.version` against any requested version. Inspect the installer and explain the local CPU environment and model downloads before proceeding.
+- **Codex** — Use the [`codex` branch](https://github.com/PicoQuasarLabs/score-weaver/tree/codex) or its [source ZIP](https://github.com/PicoQuasarLabs/score-weaver/archive/refs/heads/codex.zip). Follow [AGENTS.md](https://github.com/PicoQuasarLabs/score-weaver/blob/codex/AGENTS.md) in that checkout. Check that `metadata.hosts` is `codex` in `score-weaver/SKILL.md`.
+- **Claude Code** — Use the [`claude-code` branch](https://github.com/PicoQuasarLabs/score-weaver/tree/claude-code) and follow [CLAUDE.md](https://github.com/PicoQuasarLabs/score-weaver/blob/claude-code/CLAUDE.md) in that checkout.
 
-## Install or upgrade
+Use a separate temporary directory for the requested source. Never switch a user's current working branch for setup. Locate `install.py` next to the `score-weaver/` directory, verify the edition before running anything, and follow its installation and verification steps. Keep the other app's registration intact.
 
-Use the repository root. Respect Codex permissions. Keep system Python, shell policy and tool permissions unchanged.
-
-```sh
-python -B install.py --models
-```
-
-- Use Python 3.10+ with pip (`python3` or `py -3` also works). With only uv, use `uv run --no-project --python 3.11 python -B install.py --models`. On Windows x64 without either, run `& .\install.ps1` from PowerShell. It verifies a pinned uv executable and starts Python 3.11. On other supported systems, obtain uv from the official Astral distribution if necessary. Never pipe downloaded scripts into a shell.
-- On Apple Silicon use native arm64 Python and uv. For missing FFmpeg, add `--allow-brew` only with authorization and existing Homebrew, or provide native FFmpeg and ffprobe on PATH. Intel Macs are unsupported.
-- For an upgrade, inspect the existing installation and add `--upgrade` for a recognized ScoreWeaver copy. Keep a single scope per app. The default is `~/.agents/skills/score-weaver`. Reuse an existing `$CODEX_HOME/skills/score-weaver` or `~/.codex/skills/score-weaver` in place. Use `--project DIR` for a project installation. Backups go next to the selected skills folder. Leave Claude Code registrations untouched.
-- If the installed copy contains only the skill, run `python -B scripts/bootstrap.py --models` inside it. This prepares the runtime without registering a second copy.
-
-## Verify
-
-Check the reported skill path, installed `SKILL.md` and `core`, `split` and `url` readiness. Run the reported Python with `-B "<installed skill>/scripts/bootstrap.py" --check`. An identical install may return `installed=false`. A successful preload returns `models_checked=true`.
-
-If model access fails, retry without `--models` and explain what still needs downloading. Fix missing prerequisites before retrying. Keep certificate checks enabled. When ready, offer `$score-weaver 只提取贝斯，生成同步谱和 MIDI。` If the skill list has not refreshed, start a new Codex session.
+Old instructions may refer to `main` for Codex. Use `codex` for current Codex installs and upgrades. The historical tags through `v1.4.0` still identify Codex snapshots. For a requested tag, honor that tag and verify the edition and version first.
