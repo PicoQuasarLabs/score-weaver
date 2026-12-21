@@ -1,0 +1,59 @@
+name: Publish verified ScoreWeaver v1.2.0
+on:
+  push:
+    branches: [publish/v1.2.0]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'PicoQuasarLabs/score-weaver' && github.actor == 'PicoQuasarLabs'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Rebuild the verified asset from the immutable commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --depth=1 https://github.com/PicoQuasarLabs/score-weaver.git refs/tags/v1.2.0
+          test "$(git rev-parse FETCH_HEAD)" = c10b06e188270d20a3d1fb400dad9a3f0831d808
+          python3 - <<'PY'
+          from subprocess import check_output
+          from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+          names = check_output(['git','ls-tree','-r','--name-only','FETCH_HEAD','--','score-weaver/']).decode().splitlines()
+          assert len(names) == 20
+          with ZipFile('ScoreWeaver-v1.2.0-skill.zip','w') as z:
+              for name in sorted(names):
+                  data = check_output(['git','cat-file','blob','FETCH_HEAD:'+name])
+                  info = ZipInfo(name)
+                  info.create_system = 0  # Match the audited ZIP metadata on Windows.
+                  z.writestr(info,data,compress_type=ZIP_DEFLATED)
+          PY
+          echo "6c51df702a0621ace4ed06c62cd19c20f6d874d763987464afb886de053908de  ScoreWeaver-v1.2.0-skill.zip" | sha256sum -c -
+      - name: Publish the existing tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'NOTES'
+          ## 用仓库链接安装 · Install with Codex
+
+          把下面这句话发给能访问网络和终端的 Codex，无需手动下载 ZIP。
+
+          ```text
+          请安装并配置 https://github.com/PicoQuasarLabs/score-weaver
+          ```
+
+          Ask Codex to install and set up this repository. The installer prepares an isolated Python 3.11 runtime, verifies model downloads and checks audio, CPU separation and URL support. Existing installations can be upgraded with a backup.
+
+          - Windows x64 and Apple Silicon Macs. On macOS, use native arm64 Python. Missing FFmpeg can be installed through an existing Homebrew with permission.
+          - [Clean installation tests](https://github.com/PicoQuasarLabs/score-weaver/actions/runs/50468753561) passed on both platforms, including 39 checks and end-to-end audio processing.
+          - [Setup and troubleshooting](https://github.com/PicoQuasarLabs/score-weaver/blob/v1.2.0/score-weaver/references/hosts.md) · [Runtime details](https://github.com/PicoQuasarLabs/score-weaver/blob/v1.2.0/score-weaver/references/commands.md)
+
+          The optional skill ZIP contains the skill only. MIT covers the project code. Model weights and media are excluded. [MTG model terms](https://essentia.upf.edu/models.html) apply separately. Transcriptions are drafts for review.
+
+          Skill ZIP SHA-256 `6c51df702a0621ace4ed06c62cd19c20f6d874d763987464afb886de053908de`
+          NOTES
+          test "$(gh api repos/PicoQuasarLabs/score-weaver/git/ref/tags/v1.2.0 --jq .object.sha)" = c10b06e188270d20a3d1fb400dad9a3f0831d808
+          gh release create v1.2.0 ScoreWeaver-v1.2.0-skill.zip --repo PicoQuasarLabs/score-weaver --verify-tag --latest --title 'ScoreWeaver v1.2.0 · 用仓库链接安装 / Install with Codex' --notes-file notes.md
